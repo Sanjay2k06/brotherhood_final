@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { motion } from "motion/react";
 import { API_BASE } from "@/config";
 import { getMergedTeachers } from "@/lib/teachersData";
+import teachersGroupImg from "../images/teachers-group.jpg";
 import {
   GraduationCap,
   BookOpen,
@@ -546,6 +547,54 @@ function TeachersPage() {
           <p className="text-[#c1d4c8] text-sm sm:text-base font-light max-w-2xl mx-auto leading-relaxed">
             Our faculty undergoes continuous academic enhancement and subject pedagogy programs, ensuring that students at Brotherhood Matriculation Higher Secondary School receive standard-setting instruction rooted in timeless values.
           </p>
+        </div>
+      </section>
+
+      {/* 5. Faculty Group Portrait at Bottom */}
+      <section className="py-16 sm:py-24 px-4 sm:px-6 bg-[#f7faf8] border-t border-[#e2e8f0]">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center space-y-3"
+          >
+            <div className="inline-flex items-center justify-center gap-3">
+              <div className="w-8 h-[1px] bg-[#d4af37]" />
+              <span className="text-[#b58c2a] uppercase tracking-[0.2em] text-xs font-bold">
+                United in Purpose
+              </span>
+              <div className="w-8 h-[1px] bg-[#d4af37]" />
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#0a2b18] font-normal">
+              The Brotherhood <span className="italic text-[#1b4d32]">Faculty Family</span>
+            </h2>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97, y: 24 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.2)] ring-1 ring-[#0a2b18]/10 bg-white group"
+          >
+            <div className="aspect-[20/9] w-full overflow-hidden">
+              <img
+                src={teachersGroupImg}
+                alt="Brotherhood Matriculation Higher Secondary School Teaching Faculty Group"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-center transition-transform duration-1000 group-hover:scale-[1.03]"
+              />
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/55 via-transparent to-transparent pointer-events-none" />
+            <div className="absolute bottom-4 left-6 right-6 sm:bottom-6 sm:left-8 flex items-center justify-between text-white pointer-events-none">
+              <span className="font-serif italic text-sm sm:text-lg text-[#f9e596] drop-shadow">
+                Brotherhood Matriculation Higher Secondary School — Faculty &amp; Leadership
+              </span>
+            </div>
+          </motion.div>
         </div>
       </section>
     </div>

@@ -1,9 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import image2 from "../../images/aboutimage2.jpg";
 import image3 from "../../images/aboutimage3.jpg";
 import image4 from "../../images/aboutimage4.jpeg";
-import { Laptop, BookOpen, Compass, Trophy, Microscope, MessageSquare, Tv, Beaker, Bus } from "lucide-react";
+import biologyLabImg from "../../images/biology-lab.jpg";
+import computerLabImg from "../../images/computer-lab.jpg";
+import libraryImg from "../../images/library.jpg";
+import chemistryLabImg from "../../images/chemistry-lab.jpg";
+import physicsLabImg from "../../images/physics-lab.jpg";
+import smartClassroomImg from "../../images/smart-classroom.jpg";
+import playgroundImg from "../../images/playground.jpg";
+import schoolTransportImg from "../../images/school-transport.jpg";
+import { ArrowRight, Laptop, BookOpen, Compass, Trophy, Microscope, MessageSquare, Tv, Dna, FlaskConical, Atom, Bus } from "lucide-react";
 import { motion } from "motion/react";
 
 const fadeUp = {
@@ -22,16 +30,35 @@ export const Route = createFileRoute("/about/infrastructure")({
 });
 
 function InfrastructurePage() {
-  const infraItems = [
+  const infraItems: Array<{
+    name: string;
+    desc: string;
+    icon: typeof Laptop;
+    image?: string;
+  }> = [
     {
       name: "Computer Lab",
       desc: "Brotherhood Matriculation Higher Secondary School provides dedicated computer laboratories equipped with modern computer systems to develop digital literacy, typing skills, programming knowledge, internet awareness, and practical computer education.",
       icon: Laptop,
+      image: computerLabImg,
     },
     {
-      name: "Science Laboratories",
-      desc: "Well-equipped Physics, Chemistry, and Biology laboratories provide students with practical scientific learning through experiments, demonstrations, observations, and research-based activities aligned with the curriculum.",
-      icon: Beaker,
+      name: "Biology Laboratory",
+      desc: "Well-equipped Biology laboratory providing students with practical scientific learning through specimen studies, microscopy, experiments, observations, and research-based activities aligned with the curriculum.",
+      icon: Dna,
+      image: biologyLabImg,
+    },
+    {
+      name: "Chemistry Laboratory",
+      desc: "Well-equipped Chemistry laboratory providing students with practical scientific learning through chemical experiments, demonstrations, observations, and research-based activities aligned with the curriculum.",
+      icon: FlaskConical,
+      image: chemistryLabImg,
+    },
+    {
+      name: "Physics Laboratory",
+      desc: "Well-equipped Physics laboratory providing students with practical scientific learning through apparatus experiments, demonstrations, observations, and research-based activities aligned with the curriculum.",
+      icon: Atom,
+      image: physicsLabImg,
     },
     {
       name: "Mathematics Laboratory",
@@ -52,21 +79,25 @@ function InfrastructurePage() {
       name: "Library",
       desc: "The school library offers an extensive collection of academic books, reference materials, journals, newspapers, magazines, and digital resources that cultivate reading habits, research skills, and lifelong learning.",
       icon: BookOpen,
+      image: libraryImg,
     },
     {
       name: "Smart Classrooms",
       desc: "Our smart classrooms integrate multimedia technology, interactive digital content, educational videos, presentations, animations, and visual learning tools to make every lesson engaging, interactive, and student-centered.",
       icon: Tv,
+      image: smartClassroomImg,
     },
     {
       name: "Playground",
       desc: "Offers spacious outdoor playgrounds, football field, basketball court, and equipment for student athletics and games.",
       icon: Trophy,
+      image: playgroundImg,
     },
     {
       name: "School Transport",
       desc: "Safe and reliable bus transport services connecting the campus to various key residential neighborhoods across Chennai.",
       icon: Bus,
+      image: schoolTransportImg,
     },
   ];
 
@@ -95,33 +126,46 @@ function InfrastructurePage() {
             <h2 className="font-serif text-4xl md:text-5xl text-[#0a2b18] mt-4">Environments <span className="italic text-[#1b4d32]">Designed</span> to Inspire</h2>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 gap-x-16 lg:gap-x-24 gap-y-20">
+          <div className="grid md:grid-cols-2 gap-8 lg:gap-10 items-stretch">
             {infraItems.map((item, idx) => (
               <motion.div
                 key={item.name}
-                initial={{ opacity: 0, y: 50 }}
+                initial={{ opacity: 0, y: 40 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.8, delay: idx * 0.1 }}
-                className="relative group"
+                transition={{ duration: 0.7, delay: idx * 0.06 }}
+                className="relative group bg-white rounded-[2rem] border border-[#e2e8f0] shadow-sm hover:shadow-xl hover:border-[#d4af37]/50 transition-all duration-500 overflow-hidden flex flex-col"
               >
-                {/* Large Background Number */}
-                <div className="absolute -top-12 -left-6 font-serif text-8xl md:text-9xl text-[#0a2b18]/5 italic pointer-events-none group-hover:text-[#d4af37]/10 transition-colors duration-700">
-                  0{idx + 1}
-                </div>
-                
-                <div className="relative z-10">
-                  <div className="w-16 h-16 rounded-full border border-[#d4af37]/30 flex items-center justify-center mb-8 group-hover:bg-[#0a2b18] group-hover:border-[#0a2b18] transition-all duration-500 shadow-sm">
-                    <item.icon className="w-7 h-7 text-[#d4af37] group-hover:text-white transition-colors duration-500" strokeWidth={1.5} />
+                {item.image && (
+                  <div className="aspect-video w-full overflow-hidden relative bg-[#0a2b18]/5">
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/35 via-transparent to-transparent pointer-events-none" />
                   </div>
-                  
-                  <h3 className="font-serif text-3xl md:text-4xl text-[#0a2b18] mb-6 group-hover:translate-x-2 transition-transform duration-500">
+                )}
+
+                <div className="relative z-10 p-8 sm:p-10 flex-1 flex flex-col">
+                  {/* Large Background Number */}
+                  <div className="absolute top-5 right-7 font-serif text-6xl md:text-7xl text-[#0a2b18]/5 italic pointer-events-none group-hover:text-[#d4af37]/15 transition-colors duration-700 select-none">
+                    {String(idx + 1).padStart(2, "0")}
+                  </div>
+
+                  <div className="w-14 h-14 rounded-full border border-[#d4af37]/30 bg-[#f7faf8] flex items-center justify-center mb-6 group-hover:bg-[#0a2b18] group-hover:border-[#0a2b18] transition-all duration-500 shadow-sm">
+                    <item.icon className="w-6 h-6 text-[#d4af37] group-hover:text-white transition-colors duration-500" strokeWidth={1.5} />
+                  </div>
+
+                  <h3 className="font-serif text-2xl sm:text-3xl text-[#0a2b18] mb-4 group-hover:translate-x-1 transition-transform duration-500">
                     {item.name}
                   </h3>
-                  
-                  <div className="w-12 h-[1px] bg-[#d4af37] mb-6 group-hover:w-24 transition-all duration-700"></div>
-                  
-                  <p className="text-[#6c8274] text-lg font-light leading-relaxed max-w-md">
+
+                  <div className="w-12 h-[1px] bg-[#d4af37] mb-5 group-hover:w-24 transition-all duration-700"></div>
+
+                  <p className="text-[#6c8274] text-base sm:text-lg font-light leading-relaxed">
                     {item.desc}
                   </p>
                 </div>
@@ -153,10 +197,6 @@ function InfrastructurePage() {
                className="md:col-span-8 h-[300px] md:h-full rounded-[2rem] overflow-hidden group relative"
              >
                <img src={campusPhotos[0].src} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt={campusPhotos[0].caption} />
-               <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/90 via-[#05140b]/20 to-transparent"></div>
-               <div className="absolute bottom-8 left-8">
-                 <p className="font-serif text-2xl text-white">{campusPhotos[0].caption}</p>
-               </div>
              </motion.div>
 
              {/* Two stacked right images */}
@@ -173,12 +213,18 @@ function InfrastructurePage() {
                </div>
                <div className="flex-1 rounded-[2rem] overflow-hidden group relative">
                  <img src={campusPhotos[2].src} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt={campusPhotos[2].caption} />
-                 <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/90 via-transparent to-transparent"></div>
-                 <div className="absolute bottom-6 left-6">
-                   <p className="font-serif text-lg text-white">{campusPhotos[2].caption}</p>
-                 </div>
                </div>
              </motion.div>
+          </div>
+
+          <div className="mt-12 flex justify-center md:justify-end">
+            <Link
+              to="/gallery"
+              className="group inline-flex items-center gap-3 rounded-full bg-[#d4af37] text-[#05140b] hover:bg-white px-8 py-4 text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-300 shadow-lg"
+            >
+              <span>Explore Photo Gallery</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
           </div>
         </div>
       </section>

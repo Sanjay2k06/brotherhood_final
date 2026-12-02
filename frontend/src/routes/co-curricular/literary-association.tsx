@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Quote } from "lucide-react";
 import { motion } from "motion/react";
-import aboutImage2 from "../../images/aboutimage2.jpg";
+import literaryClubImage from "../../images/literary-club.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 35 },
@@ -37,7 +37,7 @@ function LiteraryAssociationPage() {
       <section className="py-20 md:py-28 px-4 sm:px-6 md:px-10 lg:px-16 relative overflow-hidden bg-[#fdfdfc] border-b border-[#e2e8f0]">
          <div className="absolute top-0 right-0 w-[700px] h-[700px] bg-[#f7faf8] rounded-full blur-[120px] opacity-80 pointer-events-none"></div>
 
-         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-12 lg:gap-20 items-center">
+         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-10 lg:gap-12 items-center">
              
            {/* Image Side with Hover Glow & Tilt */}
            <motion.div 
@@ -45,24 +45,15 @@ function LiteraryAssociationPage() {
              whileInView={{ opacity: 1, scale: 1, y: 0 }} 
              viewport={{ once: true, margin: "-40px" }} 
              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} 
-             className="w-full lg:w-[50%]"
+             className="w-full lg:w-[58%]"
            >
-             <div className="relative aspect-[4/5] rounded-[3rem] overflow-hidden shadow-2xl group border-2 border-[#e2e8f0] p-4 bg-white">
-               <div className="w-full h-full rounded-[2.3rem] overflow-hidden relative">
+             <div className="relative aspect-[4/3] min-h-[340px] lg:min-h-[440px] rounded-[2.5rem] overflow-hidden shadow-2xl group border-2 border-[#e2e8f0] p-2 bg-white">
+               <div className="w-full h-full rounded-[2rem] overflow-hidden relative">
                  <img 
-                   src={aboutImage2} 
-                   alt="Students Reading in Library" 
+                   src={literaryClubImage} 
+                   alt="Brotherhood English Literary Club" 
                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-95"
                  />
-                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/85 via-[#0a2b18]/20 to-transparent"></div>
-                 
-                 <div className="absolute bottom-8 left-8 right-8 text-white">
-                    <Quote className="h-10 w-10 text-[#d4af37] mb-4 opacity-90" />
-                    <p className="font-serif text-3xl mb-1 font-bold">School Library</p>
-                    <p className="text-[#d4af37] uppercase tracking-widest text-xs font-semibold">
-                      Research, Reading &amp; Literary Forums
-                    </p>
-                 </div>
                </div>
              </div>
            </motion.div>
@@ -73,7 +64,7 @@ function LiteraryAssociationPage() {
              whileInView="visible"
              viewport={{ once: true, margin: "-40px" }}
              variants={staggerContainer}
-             className="w-full lg:w-[50%] space-y-8"
+             className="w-full lg:w-[42%] space-y-8"
            >
               <motion.div variants={fadeUp} className="flex items-center gap-4">
                 <div className="w-8 h-[1px] bg-[#1b4d32]"></div>

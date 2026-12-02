@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Star, Trophy, CheckCircle2 } from "lucide-react";
-import resultImg from "../../images/result.jpg";
+import awardImg from "../../images/edu-excellence-award.jpg";
 import { useState, useEffect } from "react";
 import { API_BASE } from "@/config";
 import { getMergedAchievements } from "@/lib/achievementsData";
@@ -44,9 +44,9 @@ function StudentAchievementsPage() {
     setSportsWins(
       mergedSports.map((s) => ({
         id: s.id,
-        title: s.title,
-        award: s.award || s.name,
-        category: s.reason,
+        title: s.name || s.title,
+        award: s.award || "Winner",
+        category: s.reason || s.title,
         image: s.image,
       }))
     );
@@ -108,12 +108,12 @@ function StudentAchievementsPage() {
 
           <div className="lg:col-span-5 relative group rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border-2 border-[#d4af37]/30 bg-white">
             <img
-              src={resultImg}
-              alt="School Board Exam Results 100% Pass Rate"
+              src={awardImg}
+              alt="Iconic Edu Excellence Award 2026 — Brotherhood School"
               className="w-full h-[220px] sm:h-[320px] lg:h-[360px] object-cover transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 bg-[#0a2b18]/90 text-white text-[11px] sm:text-xs px-3 sm:px-4 py-2 rounded-2xl backdrop-blur-md border border-[#d4af37]/40 text-center font-medium">
-              Academic Toppers Commemoration Banner
+              Iconic Edu Excellence Award 2026
             </div>
           </div>
         </section>
@@ -138,7 +138,7 @@ function StudentAchievementsPage() {
                   <div className="w-8 h-[1px] bg-[#d4af37]"></div>
                 </div>
                 <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl text-[#0a2b18] font-bold">
-                  Board Examination Toppers
+                  School Toppers
                 </h2>
                 <p className="text-[#6c8274] text-sm sm:text-base font-light">
                   Celebrating top-scoring pupils who have set standard academic milestones in state examinations.

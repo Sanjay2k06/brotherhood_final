@@ -1,6 +1,6 @@
-import aboutImage4 from "../images/aboutimage4.jpeg";
 import { motion } from "motion/react";
 import { fadeUp, staggerContainer } from "../lib/motion";
+import { HeroBackgroundSlideshow } from "./HeroBackgroundSlideshow";
 
 interface PageHeaderProps {
   eyebrow?: string;
@@ -9,24 +9,15 @@ interface PageHeaderProps {
   backgroundImage?: string;
 }
 
-export function PageHeader({ eyebrow, title, subtitle, backgroundImage = aboutImage4 }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, subtitle, backgroundImage }: PageHeaderProps) {
   return (
     <section className="relative w-full overflow-hidden bg-[#05140b] pt-16 min-h-[75vh] md:min-h-screen flex items-center">
-      {/* Cinematic Background Image with entry animation */}
-      <motion.div
-        className="absolute inset-0 w-full h-full"
-        initial={{ scale: 1.15, filter: "blur(10px)" }}
-        animate={{ scale: 1, filter: "blur(0px)" }}
-        transition={{ duration: 2.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <img
-          src={backgroundImage}
-          alt="Header Background"
-          decoding="async"
-          fetchPriority="high"
-          className="w-full h-full object-cover object-center brightness-125 contrast-105"
-        />
-      </motion.div>
+      {/* Cinematic Background Slideshow */}
+      <HeroBackgroundSlideshow
+        images={backgroundImage ? [backgroundImage] : undefined}
+        imageClassName="w-full h-full object-cover object-center brightness-125 contrast-105"
+        alt="Header Background"
+      />
 
       {/* Dramatic Multi-layered Overlays with enhanced brightness */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#0a2b18]/75 via-[#0a2b18]/40 to-transparent z-10" />
@@ -41,25 +32,25 @@ export function PageHeader({ eyebrow, title, subtitle, backgroundImage = aboutIm
           initial="hidden"
           animate="visible"
           variants={staggerContainer}
-          className="max-w-3xl space-y-4 sm:space-y-6 flex flex-col items-start"
+          className="max-w-5xl space-y-5 sm:space-y-7 flex flex-col items-start"
         >
           {eyebrow && (
             <motion.div variants={fadeUp} className="inline-flex items-center gap-3 sm:gap-4">
               <div className="h-[1px] w-6 sm:w-8 bg-[#d4af37]"></div>
-              <span className="text-[#d4af37] text-xs sm:text-sm uppercase tracking-[0.2em] font-semibold">
+              <span className="text-[#d4af37] text-xs sm:text-sm md:text-base uppercase tracking-[0.22em] font-semibold">
                 {eyebrow}
               </span>
               <div className="h-[1px] w-6 sm:w-8 bg-[#d4af37]"></div>
             </motion.div>
           )}
           
-          <motion.h1 variants={fadeUp} className="font-serif text-3xl sm:text-4xl md:text-6xl lg:text-[4.5rem] font-normal text-white text-balance drop-shadow-2xl leading-[1.12] sm:leading-[1.05] tracking-tight break-words">
+          <motion.h1 variants={fadeUp} className="font-serif italic text-4xl sm:text-5xl md:text-7xl lg:text-[5.25rem] xl:text-[6rem] font-light text-transparent bg-clip-text bg-gradient-to-r from-white via-[#f9e596] to-[#d4af37] text-balance drop-shadow-[0_6px_28px_rgba(212,175,55,0.25)] leading-[1.08] sm:leading-[1.04] tracking-tight break-words">
             {title}
           </motion.h1>
           
           {subtitle && (
-            <motion.div variants={fadeUp} className="border-l-2 border-[#d4af37]/40 pl-4 sm:pl-6 py-1 mt-2">
-              <p className="text-[#e2e8f0] text-sm sm:text-base md:text-lg lg:text-xl font-light leading-relaxed max-w-2xl opacity-90 text-balance">
+            <motion.div variants={fadeUp} className="border-l-2 border-[#d4af37]/50 pl-4 sm:pl-6 py-1 mt-2">
+              <p className="text-[#e2e8f0] text-base sm:text-lg md:text-xl lg:text-2xl font-light leading-relaxed max-w-3xl opacity-95 text-balance">
                 {subtitle}
               </p>
             </motion.div>

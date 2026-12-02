@@ -295,4 +295,25 @@
   .marquee-pause-hover:hover .animate-marquee-seamless {
     animation-play-state: paused;
   }
+  @keyframes splashBlink {
+    0%, 100% {
+      opacity: 1;
+      filter: drop-shadow(0 0 22px rgba(212, 175, 55, 0.55));
+    }
+    25% {
+      opacity: 0.22;
+      filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.1));
+    }
+    50% {
+      opacity: 1;
+      filter: drop-shadow(0 0 28px rgba(212, 175, 55, 0.7));
+    }
+    75% {
+      opacity: 0.28;
+      filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.15));
+    }
+  }
+  .animate-splash-blink {
+    animation: splashBlink 1.15s ease-in-out infinite;
+  }
 }

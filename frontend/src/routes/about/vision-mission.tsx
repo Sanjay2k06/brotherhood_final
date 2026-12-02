@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import aboutImage2 from "../../images/aboutimage2.jpg";
+import visionMissionImg from "../../images/hero-campus-1.jpg";
 import { motion } from "motion/react";
 
 // Animation Variants
@@ -53,12 +53,12 @@ function VisionMissionPage() {
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-[#1b4d32] rounded-full blur-[150px] opacity-[0.05] translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
 
         <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="grid lg:grid-cols-12 gap-16 lg:gap-24 items-center">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-center">
             
             {/* Content Column */}
             <motion.div 
               initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer}
-              className="lg:col-span-7 space-y-24"
+              className="lg:col-span-6 space-y-20"
             >
               
               {/* Vision */}
@@ -97,12 +97,12 @@ function VisionMissionPage() {
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 1, ease: "easeOut" }}
-              className="lg:col-span-5 relative hidden md:block"
+              className="lg:col-span-6 relative"
             >
-              <div className="relative rounded-[2.5rem] overflow-hidden aspect-[3/4] shadow-2xl group">
+              <div className="relative rounded-[2.5rem] overflow-hidden aspect-[4/3] min-h-[320px] sm:min-h-[380px] lg:min-h-[460px] shadow-2xl group">
                 <img
-                  src={aboutImage2}
-                  alt="School Green Courtyard"
+                  src={visionMissionImg}
+                  alt="Brotherhood School Campus Courtyard"
                   className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-[#0a2b18]/10 group-hover:bg-transparent transition-colors duration-700"></div>
@@ -119,10 +119,13 @@ function VisionMissionPage() {
       </section>
 
       {/* Core Values */}
-      <section className="py-24 md:py-32 bg-[#05140b] text-white px-6">
+      <section className="py-24 md:py-32 bg-[#05140b] text-white px-6 overflow-hidden">
         <div className="max-w-7xl mx-auto">
           <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+            initial={{ opacity: 0, y: 36 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             className="mb-20 max-w-2xl"
           >
             <span className="text-[#d4af37] uppercase tracking-widest text-xs font-semibold">The Foundation</span>
@@ -133,25 +136,43 @@ function VisionMissionPage() {
             {values.map((val, idx) => (
               <motion.div
                 key={val.title}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 44 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ delay: idx * 0.1, duration: 0.8 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                 className="group border-t border-white/10 last:border-b py-10 md:py-16 flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-16 hover:bg-white/[0.02] transition-colors duration-500 px-6 -mx-6 rounded-3xl"
               >
-                <div className="font-serif text-5xl md:text-7xl text-white/10 italic group-hover:text-[#d4af37]/60 transition-colors duration-500 md:w-32 shrink-0">
-                  0{idx + 1}
-                </div>
-                <div className="flex-1 md:w-1/3 shrink-0">
+                <motion.div
+                  initial={{ opacity: 0, x: -24 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-serif text-5xl md:text-7xl text-white/15 italic group-hover:text-[#d4af37]/60 transition-colors duration-500 md:w-32 shrink-0"
+                >
+                  {String(idx + 1).padStart(2, "0")}
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.6, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex-1 md:w-1/3 shrink-0"
+                >
                   <h3 className="font-serif text-3xl md:text-4xl text-white group-hover:translate-x-4 transition-transform duration-500">
                     {val.title}
                   </h3>
-                </div>
-                <div className="flex-1 md:w-1/2">
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex-1 md:w-1/2"
+                >
                   <p className="text-white/60 text-lg font-light leading-relaxed group-hover:text-white/90 transition-colors duration-500">
                     {val.desc}
                   </p>
-                </div>
+                </motion.div>
               </motion.div>
             ))}
           </div>

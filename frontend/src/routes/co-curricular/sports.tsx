@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Trophy, Shield, Star, Calendar } from "lucide-react";
 import { motion } from "motion/react";
-import sportsImg from "../../images/sports.jpg";
+import physicalEducationImg from "../../images/physical-education.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
@@ -44,12 +44,12 @@ function SportsPage() {
          {/* Geometry */}
          <div className="absolute top-0 right-1/4 w-[800px] h-[800px] bg-white rounded-full blur-[100px] opacity-80 pointer-events-none"></div>
 
-         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-16 lg:gap-24 items-center">
+         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-10 lg:gap-14 items-center">
              
            {/* Text Side */}
            <motion.div 
              initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 1 }} 
-             className="w-full lg:w-[50%] space-y-10"
+             className="w-full lg:w-[46%] space-y-10"
            >
               <div className="flex items-center gap-4">
                 <div className="w-8 h-[1px] bg-[#1b4d32]/60"></div>
@@ -73,21 +73,14 @@ function SportsPage() {
            {/* Image Side */}
            <motion.div 
              initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 }} 
-             className="w-full lg:w-[50%]"
+             className="w-full lg:w-[54%]"
            >
-             <div className="relative aspect-[4/3] rounded-[3rem] overflow-hidden shadow-[0_30px_60px_-15px_rgba(10,43,24,0.15)] group border border-[#1b4d32]/10">
+             <div className="relative aspect-[3/4] w-full max-w-xl mx-auto rounded-[3rem] overflow-hidden shadow-[0_30px_60px_-15px_rgba(10,43,24,0.15)] group border border-[#1b4d32]/10">
                <img 
-                 src={sportsImg} 
-                 alt="School Football Training Ground" 
-                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-95 sepia-[0.05]"
+                 src={physicalEducationImg} 
+                 alt="Physical Education and Athletic Achievement" 
+                 className="w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-105 opacity-95"
                />
-               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/80 via-transparent to-transparent"></div>
-               
-               <div className="absolute bottom-8 left-8 right-8 flex flex-col justify-end">
-                  <div className="w-12 h-[1px] bg-[#d4af37] mb-4"></div>
-                  <p className="text-white font-serif text-2xl md:text-3xl mb-1">Athletic Grounds</p>
-                  <p className="text-[#d4af37] uppercase tracking-widest text-[10px] font-bold">School Football Training</p>
-               </div>
              </div>
            </motion.div>
          </div>

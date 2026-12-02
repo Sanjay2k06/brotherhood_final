@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Trophy, ArrowRight, Quote } from "lucide-react";
 import { motion } from "motion/react";
-import aboutImage2 from "../../images/aboutimage2.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
@@ -57,12 +56,11 @@ function AlumniPage() {
          {/* Geometry */}
          <div className="absolute top-0 right-1/4 w-[800px] h-[800px] bg-white rounded-full blur-[100px] opacity-80 pointer-events-none"></div>
 
-         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-16 lg:gap-24 items-center">
-             
+         <div className="max-w-5xl mx-auto relative z-10">
            {/* Text Side */}
            <motion.div 
              initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 1 }} 
-             className="w-full lg:w-[50%] space-y-10"
+             className="w-full space-y-10"
            >
               <div className="flex items-center gap-4">
                 <div className="w-8 h-[1px] bg-[#1b4d32]/60"></div>
@@ -81,27 +79,6 @@ function AlumniPage() {
                   Whether you are working in technology, healthcare, public administration, or starting your own venture, you remain a key part of our motto: <span className="text-[#d4af37] italic font-medium block mt-3">"Character Formation Through Quality Education"</span>
                 </p>
               </div>
-           </motion.div>
-
-           {/* Image Side */}
-           <motion.div 
-             initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 }} 
-             className="w-full lg:w-[50%]"
-           >
-             <div className="relative aspect-[4/3] rounded-[3rem] overflow-hidden shadow-[0_30px_60px_-15px_rgba(10,43,24,0.15)] group border border-[#1b4d32]/10">
-               <img 
-                 src={aboutImage2} 
-                 alt="School Alumni Meeting" 
-                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 opacity-90 sepia-[0.1]"
-               />
-               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/80 via-transparent to-transparent"></div>
-               
-               <div className="absolute bottom-8 left-8 right-8 flex flex-col justify-end">
-                  <div className="w-12 h-[1px] bg-[#d4af37] mb-4"></div>
-                  <p className="text-white font-serif text-2xl md:text-3xl mb-1">Annual Alumni Assembly</p>
-                  <p className="text-[#d4af37] uppercase tracking-widest text-[10px] font-bold">Courtyard Network Event</p>
-               </div>
-             </div>
            </motion.div>
          </div>
       </section>

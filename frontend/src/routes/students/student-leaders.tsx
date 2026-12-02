@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Award, Users, Shield, RotateCw, Sparkles, CheckCircle2 } from "lucide-react";
 import { motion } from "motion/react";
-import aboutImage3 from "../../images/aboutimage3.jpg";
+import studentCouncilImg from "../../images/student-council.jpg";
 import { API_BASE } from "@/config";
 import { getMergedStudentLeaders, StudentLeaderItem } from "@/lib/studentLeadersData";
 
@@ -334,7 +334,7 @@ function FlipLeaderCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-30px" }}
       transition={{ duration: 0.5, delay: (idx % 4) * 0.08 }}
-      className="relative w-full h-[290px] cursor-pointer perspective-[1000px] select-none group"
+      className="relative w-full h-[340px] sm:h-[360px] cursor-pointer perspective-[1000px] select-none group"
       onClick={() => setIsFlipped(!isFlipped)}
     >
       <motion.div
@@ -342,62 +342,62 @@ function FlipLeaderCard({
         animate={{ rotateY: isFlipped ? 180 : 0 }}
       >
         {/* Front Side (Light & Prestigious) */}
-        <div className="absolute inset-0 [backface-visibility:hidden] bg-white border border-[#e2e8f0] border-t-[5px] border-t-[#d4af37] rounded-3xl p-6 flex flex-col justify-between items-center text-center shadow-sm group-hover:shadow-xl group-hover:border-[#d4af37]/60 group-hover:-translate-y-1 transition-all duration-300 overflow-hidden">
+        <div className="absolute inset-0 [backface-visibility:hidden] bg-white border border-[#e2e8f0] border-t-[5px] border-t-[#d4af37] rounded-3xl p-7 sm:p-8 flex flex-col justify-between items-center text-center shadow-sm group-hover:shadow-xl group-hover:border-[#d4af37]/60 group-hover:-translate-y-1 transition-all duration-300 overflow-hidden">
           {/* Subtle background glow */}
-          <div className="absolute top-0 right-0 w-24 h-24 bg-[#d4af37]/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div className="absolute top-0 right-0 w-28 h-28 bg-[#d4af37]/10 rounded-full blur-2xl pointer-events-none"></div>
 
           {/* Top Initial Avatar */}
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#0a2b18] to-[#1b4d32] border-2 border-[#d4af37]/50 flex items-center justify-center text-[#d4af37] shadow-md group-hover:scale-105 group-hover:border-[#d4af37] transition-all duration-300">
-            <span className="font-serif font-bold text-lg">{initial}</span>
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-[#0a2b18] to-[#1b4d32] border-2 border-[#d4af37]/50 flex items-center justify-center text-[#d4af37] shadow-md group-hover:scale-105 group-hover:border-[#d4af37] transition-all duration-300">
+            <span className="font-serif font-bold text-xl sm:text-2xl">{initial}</span>
           </div>
 
           {/* Content: Role, Bold Name, Italic Class */}
-          <div className="space-y-1.5 w-full">
-            <span className="inline-block text-[10px] uppercase tracking-[0.2em] text-[#d4af37] font-bold">
+          <div className="space-y-2 w-full">
+            <span className="inline-block text-[11px] uppercase tracking-[0.2em] text-[#d4af37] font-bold">
               {leader.role}
             </span>
-            <h3 className="font-serif font-bold text-xl text-[#0a2b18] leading-tight">
+            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#0a2b18] leading-tight">
               {leader.name}
             </h3>
-            <p className="italic font-medium text-xs text-[#526a5c]">
+            <p className="italic font-medium text-sm text-[#526a5c]">
               Class {leader.grade}
             </p>
             {leader.house && (
-              <span className="inline-block text-[11px] font-semibold text-[#1b4d32] bg-[#f0f6f2] px-2.5 py-0.5 rounded-full border border-[#d2e2d7] mt-1">
+              <span className="inline-block text-xs font-semibold text-[#1b4d32] bg-[#f0f6f2] px-3 py-1 rounded-full border border-[#d2e2d7] mt-1">
                 {leader.house}
               </span>
             )}
           </div>
 
           {/* Flip Hint */}
-          <div className="pt-2 border-t border-[#f0f4f1] w-full flex items-center justify-center gap-1.5 text-[11px] text-[#7a8c80] group-hover:text-[#1b4d32] transition-colors">
-            <RotateCw className="w-3 h-3 text-[#d4af37] group-hover:rotate-180 transition-transform duration-500" />
+          <div className="pt-3 border-t border-[#f0f4f1] w-full flex items-center justify-center gap-1.5 text-xs text-[#7a8c80] group-hover:text-[#1b4d32] transition-colors">
+            <RotateCw className="w-3.5 h-3.5 text-[#d4af37] group-hover:rotate-180 transition-transform duration-500" />
             <span className="italic font-medium">Click to view duties</span>
           </div>
         </div>
 
         {/* Back Side (Deep Emerald & Gold) */}
-        <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-[#05140b] rounded-3xl p-6 flex flex-col justify-between items-center text-center shadow-2xl border-2 border-[#d4af37]/40 overflow-hidden">
+        <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-[#05140b] rounded-3xl p-7 sm:p-8 flex flex-col justify-between items-center text-center shadow-2xl border-2 border-[#d4af37]/40 overflow-hidden">
           <div className="absolute top-0 right-0 w-28 h-28 bg-[#d4af37] rounded-full blur-[60px] opacity-[0.2] pointer-events-none"></div>
 
           <div className="flex items-center gap-2 pt-1 text-[#d4af37]">
             <Award className="w-5 h-5" />
-            <span className="text-[10px] uppercase tracking-widest font-bold">
+            <span className="text-[11px] uppercase tracking-widest font-bold">
               Leadership Responsibilities
             </span>
           </div>
 
-          <div className="space-y-2 py-2">
-            <h4 className="font-serif font-bold text-base text-[#f3eed9]">
+          <div className="space-y-3 py-2">
+            <h4 className="font-serif font-bold text-lg sm:text-xl text-[#f3eed9]">
               {leader.name}
             </h4>
-            <p className="text-white/90 font-light leading-relaxed text-xs italic px-2">
+            <p className="text-white/90 font-light leading-relaxed text-sm italic px-2">
               &ldquo;{leader.duties}&rdquo;
             </p>
           </div>
 
-          <div className="pt-2 border-t border-white/10 w-full flex items-center justify-center gap-1.5 text-[10px] text-[#d4af37]">
-            <RotateCw className="w-3 h-3" />
+          <div className="pt-3 border-t border-white/10 w-full flex items-center justify-center gap-1.5 text-xs text-[#d4af37]">
+            <RotateCw className="w-3.5 h-3.5" />
             <span className="italic">Click to flip back</span>
           </div>
         </div>
@@ -550,7 +550,7 @@ function StudentLeadersPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {primaryCouncil.map((leader, idx) => (
                   <FlipLeaderCard key={leader.name + leader.role} leader={leader} idx={idx} />
                 ))}
@@ -578,14 +578,14 @@ function StudentLeadersPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {primaryHouseGroups.map((houseGroup) => (
                   <div
                     key={houseGroup.house}
-                    className="bg-white rounded-3xl border border-[#e2e8f0] p-5 shadow-sm space-y-4"
+                    className="bg-white rounded-3xl border border-[#e2e8f0] p-6 sm:p-8 shadow-sm space-y-5"
                   >
                     <div className="flex items-center justify-between pb-2 border-b border-[#f0f4f1]">
-                      <h3 className="font-serif font-bold text-lg text-[#0a2b18]">
+                      <h3 className="font-serif font-bold text-xl text-[#0a2b18]">
                         {houseGroup.house}
                       </h3>
                       <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${houseGroup.badge}`}>
@@ -593,7 +593,7 @@ function StudentLeadersPage() {
                       </span>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="grid sm:grid-cols-2 gap-5">
                       {houseGroup.members.map((member, idx) => (
                         <FlipLeaderCard key={member.name} leader={member} idx={idx} />
                       ))}
@@ -629,7 +629,7 @@ function StudentLeadersPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {seniorCouncil.map((leader, idx) => (
                   <FlipLeaderCard key={leader.name + leader.role} leader={leader} idx={idx} />
                 ))}
@@ -657,14 +657,14 @@ function StudentLeadersPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {seniorHouseGroups.map((houseGroup) => (
                   <div
                     key={houseGroup.house}
-                    className="bg-white rounded-3xl border border-[#e2e8f0] p-5 shadow-sm space-y-4"
+                    className="bg-white rounded-3xl border border-[#e2e8f0] p-6 sm:p-8 shadow-sm space-y-5"
                   >
                     <div className="flex items-center justify-between pb-2 border-b border-[#f0f4f1]">
-                      <h3 className="font-serif font-bold text-lg text-[#0a2b18]">
+                      <h3 className="font-serif font-bold text-xl text-[#0a2b18]">
                         {houseGroup.house}
                       </h3>
                       <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${houseGroup.badge}`}>
@@ -672,7 +672,7 @@ function StudentLeadersPage() {
                       </span>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="grid sm:grid-cols-2 gap-5">
                       {houseGroup.members.map((member, idx) => (
                         <FlipLeaderCard key={member.name} leader={member} idx={idx} />
                       ))}
@@ -703,7 +703,7 @@ function StudentLeadersPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {seniorPrefects.map((leader, idx) => (
                   <FlipLeaderCard key={leader.name} leader={leader} idx={idx} />
                 ))}
@@ -769,9 +769,9 @@ function StudentLeadersPage() {
 
           <div className="md:col-span-5 rounded-2xl overflow-hidden shadow-lg border border-[#e2e8f0]">
             <img
-              src={aboutImage3}
-              alt="School Student Leaders Assembly"
-              className="w-full h-[260px] object-cover hover:scale-105 transition-transform duration-700"
+              src={studentCouncilImg}
+              alt="Brotherhood School Student Council and Faculty"
+              className="w-full h-[260px] sm:h-[300px] object-cover hover:scale-105 transition-transform duration-700"
             />
           </div>
         </div>

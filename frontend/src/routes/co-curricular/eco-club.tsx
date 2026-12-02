@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Quote } from "lucide-react";
 import { motion } from "motion/react";
-import ecoImg from "../../images/ecoclub.jpg";
+import ecoImg from "../../images/eco-garden.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 35 },
@@ -37,7 +37,7 @@ function EcoClubPage() {
       <section className="py-20 md:py-28 px-4 sm:px-6 md:px-10 lg:px-16 relative overflow-hidden bg-[#f7faf8] border-b border-[#e2e8f0]">
          <div className="absolute top-0 right-1/4 w-[700px] h-[700px] bg-white rounded-full blur-[120px] opacity-70 pointer-events-none"></div>
 
-         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-12 lg:gap-20 items-center">
+         <div className="max-w-7xl mx-auto relative z-10 flex flex-col lg:flex-row gap-10 lg:gap-12 items-center">
              
            {/* Text Side */}
            <motion.div 
@@ -45,7 +45,7 @@ function EcoClubPage() {
              whileInView="visible"
              viewport={{ once: true, margin: "-40px" }}
              variants={staggerContainer}
-             className="w-full lg:w-[50%] space-y-8"
+             className="w-full lg:w-[44%] space-y-8"
            >
               <motion.div variants={fadeUp} className="flex items-center gap-4">
                 <div className="w-8 h-[1px] bg-[#1b4d32]"></div>
@@ -75,23 +75,14 @@ function EcoClubPage() {
              whileInView={{ opacity: 1, scale: 1, y: 0 }} 
              viewport={{ once: true, margin: "-40px" }} 
              transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} 
-             className="w-full lg:w-[50%]"
+             className="w-full lg:w-[56%]"
            >
-             <div className="relative aspect-[4/3] rounded-[2.5rem] overflow-hidden shadow-2xl group border-2 border-[#e2e8f0] bg-white">
+             <div className="relative aspect-[16/10] min-h-[340px] lg:min-h-[440px] rounded-[2.5rem] overflow-hidden shadow-2xl group border-2 border-[#e2e8f0] bg-white">
                <img 
                  src={ecoImg} 
-                 alt="School Eco Club Planting Trees" 
+                 alt="Brotherhood School Eco Club Garden" 
                  className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                />
-               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/85 via-transparent to-transparent"></div>
-               
-               <div className="absolute bottom-6 left-6 right-6 text-white">
-                  <div className="w-10 h-[2px] bg-[#d4af37] mb-3"></div>
-                  <p className="font-serif text-2xl font-bold mb-1">Botanical Grounds</p>
-                  <p className="text-[#d4af37] uppercase tracking-widest text-xs font-semibold">
-                    Composting &amp; Gardening Assembly
-                  </p>
-               </div>
              </div>
            </motion.div>
          </div>

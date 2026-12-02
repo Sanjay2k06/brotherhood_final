@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowRight, Info } from "lucide-react";
-import aboutImage2 from "../../images/aboutimage2.jpg";
+import admissionCampusImg from "../../images/hero-campus-4.jpg";
 import { motion } from "motion/react";
 
 const fadeUp = {
@@ -63,12 +63,12 @@ function AcademicsAdmissionPage() {
 
       <section className="py-24 md:py-32 px-6 bg-[#f7faf8] overflow-hidden">
         <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-12 gap-16 lg:gap-24 items-center">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-center">
             
             {/* Detailed Guidelines */}
             <motion.div 
               initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer}
-              className="lg:col-span-7 space-y-10"
+              className="lg:col-span-6 space-y-10"
             >
               <motion.div variants={fadeUp} className="space-y-4">
                 <div className="flex items-center gap-4 mb-6">
@@ -119,20 +119,15 @@ function AcademicsAdmissionPage() {
             {/* Visual Grid / Illustration box */}
             <motion.div 
               initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 1 }}
-              className="lg:col-span-5 relative"
+              className="lg:col-span-6 relative"
             >
-              <div className="relative rounded-[2.5rem] overflow-hidden aspect-[4/5] shadow-2xl group">
+              <div className="relative rounded-[2.5rem] overflow-hidden aspect-[4/3] min-h-[360px] lg:min-h-[460px] shadow-2xl group">
                 <img
-                  src={aboutImage2}
-                  alt="School Admissions Counter"
+                  src={admissionCampusImg}
+                  alt="Brotherhood School Campus"
                   className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-[#0a2b18]/10 group-hover:bg-transparent transition-colors duration-700"></div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/90 via-[#0a2b18]/20 to-transparent"></div>
-                <div className="absolute bottom-8 left-8 right-8 text-white">
-                   <p className="font-serif text-3xl mb-1">Campus Visit</p>
-                   <p className="text-sm font-light text-white/80 uppercase tracking-widest">& Counseling Block</p>
-                </div>
               </div>
             </motion.div>
           </div>

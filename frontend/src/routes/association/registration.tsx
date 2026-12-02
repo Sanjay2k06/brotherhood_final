@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { ClipboardCheck, Sparkles, MessageCircle, Send, CheckCircle2, ArrowRight } from "lucide-react";
-import aboutImage4 from "../../images/aboutimage4.jpeg";
 
 export const Route = createFileRoute("/association/registration")({
   head: () => ({
@@ -151,11 +150,10 @@ function AlumniRegistrationPage() {
             </button>
           </div>
         ) : (
-          <div className="grid lg:grid-cols-12 gap-10 items-start">
-            <form
-              onSubmit={handleSubmit}
-              className="lg:col-span-8 bg-white border border-[#e2e8f0] rounded-[2.5rem] p-8 sm:p-12 shadow-sm space-y-6"
-            >
+          <form
+            onSubmit={handleSubmit}
+            className="w-full bg-white border border-[#e2e8f0] rounded-[2.5rem] p-8 sm:p-12 shadow-sm space-y-6"
+          >
               <div className="border-b border-[#e2e8f0] pb-4 mb-6">
                 <div className="flex items-center gap-2 text-xs uppercase font-bold tracking-widest text-[#d4af37] mb-1">
                   <Sparkles className="w-3.5 h-3.5" /> Alumni Directory & Networking
@@ -289,27 +287,7 @@ function AlumniRegistrationPage() {
                 <Send className="w-4 h-4 text-[#d4af37]" />
                 <span>Submit Registration</span>
               </button>
-            </form>
-
-            <div className="lg:col-span-4 relative group rounded-[2.5rem] overflow-hidden shadow-xl border border-[#e2e8f0] h-full min-h-[460px] bg-white">
-              <img
-                src={aboutImage4}
-                alt="School Classrooms"
-                className="w-full h-full min-h-[460px] object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/90 via-[#0a2b18]/30 to-transparent flex flex-col justify-end p-8 text-white space-y-2">
-                <span className="text-[#d4af37] text-xs uppercase font-bold tracking-widest">
-                  Brotherhood Alumni Fellowship
-                </span>
-                <h4 className="font-serif text-2xl font-bold">
-                  Once a Student, Always a Brother
-                </h4>
-                <p className="text-white/80 text-xs font-light leading-relaxed">
-                  Join hundreds of accomplished graduates serving across medicine, technology, civil services, and academia globally.
-                </p>
-              </div>
-            </div>
-          </div>
+          </form>
         )}
       </section>
     </div>

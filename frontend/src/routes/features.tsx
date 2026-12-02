@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import { Laptop, Tv, Languages, Binary, Cpu, Beaker, BookOpen, Sparkles } from "lucide-react";
+import { Laptop, Tv, Languages, Binary, Cpu, Dna, FlaskConical, Atom, BookOpen, Sparkles } from "lucide-react";
+import biologyLabImg from "../images/biology-lab.jpg";
+import computerLabImg from "../images/computer-lab.jpg";
+import libraryImg from "../images/library.jpg";
+import chemistryLabImg from "../images/chemistry-lab.jpg";
+import physicsLabImg from "../images/physics-lab.jpg";
+import smartClassroomImg from "../images/smart-classroom.jpg";
 
 export const Route = createFileRoute("/features")({
   head: () => ({
@@ -13,18 +19,26 @@ export const Route = createFileRoute("/features")({
 });
 
 function FeaturesPage() {
-  const features = [
+  const features: Array<{
+    title: string;
+    desc: string;
+    icon: typeof Laptop;
+    color: string;
+    image?: string;
+  }> = [
     {
       title: "Computer Education",
       desc: "Brotherhood Matriculation Higher Secondary School provides dedicated computer laboratories equipped with modern computer systems to develop digital literacy, typing skills, programming knowledge, internet awareness, and practical computer education. Students gain hands-on experience through technology-enabled learning that prepares them for future careers in the digital world.",
       icon: Laptop,
-      color: "hover:border-blue-400 bg-blue-500/5"
+      color: "hover:border-blue-400 bg-blue-500/5",
+      image: computerLabImg,
     },
     {
       title: "Smart Classrooms",
       desc: "Our smart classrooms integrate multimedia technology, interactive digital content, educational videos, presentations, animations, and visual learning tools to make every lesson engaging, interactive, and student-centered while improving conceptual understanding.",
       icon: Tv,
-      color: "hover:border-amber-400 bg-amber-500/5"
+      color: "hover:border-amber-400 bg-amber-500/5",
+      image: smartClassroomImg,
     },
     {
       title: "Mathematics Laboratory",
@@ -45,16 +59,32 @@ function FeaturesPage() {
       color: "hover:border-red-400 bg-red-500/5"
     },
     {
-      title: "Science Laboratories",
-      desc: "Well-equipped Physics, Chemistry, and Biology laboratories provide students with practical scientific learning through experiments, demonstrations, observations, and research-based activities aligned with the curriculum.",
-      icon: Beaker,
-      color: "hover:border-pink-400 bg-pink-500/5"
+      title: "Biology Laboratory",
+      desc: "Well-equipped Biology laboratory providing students with practical scientific learning through specimen studies, microscopy, experiments, observations, and research-based activities aligned with the curriculum.",
+      icon: Dna,
+      color: "hover:border-pink-400 bg-pink-500/5",
+      image: biologyLabImg,
+    },
+    {
+      title: "Chemistry Laboratory",
+      desc: "Well-equipped Chemistry laboratory providing students with practical scientific learning through chemical experiments, demonstrations, observations, and research-based activities aligned with the curriculum.",
+      icon: FlaskConical,
+      color: "hover:border-pink-400 bg-pink-500/5",
+      image: chemistryLabImg,
+    },
+    {
+      title: "Physics Laboratory",
+      desc: "Well-equipped Physics laboratory providing students with practical scientific learning through apparatus experiments, demonstrations, observations, and research-based activities aligned with the curriculum.",
+      icon: Atom,
+      color: "hover:border-pink-400 bg-pink-500/5",
+      image: physicsLabImg,
     },
     {
       title: "Library",
       desc: "The school library offers an extensive collection of academic books, reference materials, journals, newspapers, magazines, and digital resources that cultivate reading habits, research skills, and lifelong learning.",
       icon: BookOpen,
-      color: "hover:border-indigo-400 bg-indigo-500/5"
+      color: "hover:border-indigo-400 bg-indigo-500/5",
+      image: libraryImg,
     },
     {
       title: "Holistic Development",
@@ -88,7 +118,19 @@ function FeaturesPage() {
               className={`bg-card border border-border rounded-3xl p-8 shadow-sm hover-lift transition-all duration-300 relative overflow-hidden group ${feat.color}`}
             >
               {/* Gold border hover glow */}
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-gold scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-gold scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left z-20" />
+
+              {feat.image && (
+                <div className="-mx-8 -mt-8 mb-6 aspect-video overflow-hidden border-b border-border/60 relative">
+                  <img
+                    src={feat.image}
+                    alt={feat.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                </div>
+              )}
 
               <div className="h-12 w-12 rounded-2xl bg-white shadow-sm border border-gold/15 flex items-center justify-center text-gold mb-6 transition-transform duration-300 group-hover:scale-110">
                 <feat.icon className="h-6 w-6" />

@@ -31,7 +31,7 @@ function SchoolUniformPage() {
 
   const defaultUniform = [
     { section: "Primary (Classes I to V)", boys_uniform: "Navy blue shorts, light blue shirts, black shoes, school belt & tie.", girls_uniform: "Navy blue pinafore, light blue shirts, black shoes, school belt & tie." },
-    { section: "Secondary (Classes VI to XII)", boys_uniform: "Navy blue trousers, light blue shirts, black shoes, school belt & tie.", girls_uniform: "Navy blue salwar suit with light blue dupatta and black shoes." },
+    { section: "Secondary (Classes VI to XII)", boys_uniform: "Navy blue trousers, light blue shirts, black shoes, school belt & tie.", girls_uniform: "Navy blue salwar suit with light blue coat and black shoes." },
   ];
 
   useEffect(() => {
@@ -133,7 +133,7 @@ function SchoolUniformPage() {
             </div>
           )}
 
-          {/* Special Schedule - Wednesday Block */}
+          {/* Special Schedule - Friday Block */}
           <motion.div 
             initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={fadeUp} 
             className="w-full max-w-5xl mx-auto"
@@ -147,11 +147,11 @@ function SchoolUniformPage() {
                  {/* Premium Monogram Icon */}
                  <div className="w-20 h-20 rounded-full border border-[#d4af37]/30 flex items-center justify-center mb-10 relative group-hover:scale-110 transition-transform duration-700">
                    <div className="absolute inset-0 bg-[#d4af37] blur-[20px] opacity-20 rounded-full"></div>
-                   <span className="text-[#d4af37] font-serif text-3xl italic">W</span>
+                   <span className="text-[#d4af37] font-serif text-3xl italic">F</span>
                  </div>
                  
                  <span className="text-[#d4af37] uppercase tracking-[0.25em] text-[11px] font-bold block mb-5">Special Schedule</span>
-                 <h3 className="font-serif text-4xl md:text-5xl lg:text-6xl text-white mb-8">Wednesday Dress Code</h3>
+                 <h3 className="font-serif text-4xl md:text-5xl lg:text-6xl text-white mb-8">Friday Dress Code</h3>
                  <div className="w-12 h-[1px] bg-[#d4af37]/40 mb-8"></div>
                  
                  <p className="text-white/80 font-light leading-[1.8] text-xl">

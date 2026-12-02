@@ -150,7 +150,7 @@ export function HonorsSpotlightSection() {
 
                     <div>
                       <h3 className="font-serif text-xl sm:text-2xl text-white font-medium leading-snug break-words">
-                        {isSports ? item.award || item.name : item.name}
+                        {isSports ? item.name || item.award : item.name}
                       </h3>
                       {(item.score || item.grade || item.stream) && (
                         <div className="flex flex-wrap items-center gap-2 mt-2">

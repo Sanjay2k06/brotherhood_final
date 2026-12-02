@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowRight, Clock, Coffee, Utensils, BookOpen, Quote } from "lucide-react";
-import aboutImage2 from "../../images/aboutimage2.jpg";
 import { motion } from "motion/react";
 import { useState } from "react";
 
@@ -112,14 +111,14 @@ export function SchoolTimingsPage() {
             </div>
           </motion.div>
 
-          {/* Main Timetable with Tabs */}
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Main Timetable with Tabs (Full Width) */}
+          <div className="space-y-8">
             <motion.div
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, margin: "-100px" }}
               variants={fadeUp}
-              className="lg:col-span-8 space-y-8"
+              className="space-y-8"
             >
               {/* Tab Switcher */}
               <div className="flex flex-wrap items-center gap-3 p-1.5 bg-white/[0.05] border border-white/10 rounded-2xl w-fit">
@@ -157,80 +156,153 @@ export function SchoolTimingsPage() {
                 </p>
               </div>
 
-              {/* Timetable Table */}
-              <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-white/[0.05] border-b border-white/10 text-[#d4af37] text-xs uppercase tracking-widest font-semibold">
-                      <th className="py-4 px-6">Activity</th>
-                      <th className="py-4 px-6">From</th>
-                      <th className="py-4 px-6">To</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5 text-sm sm:text-base">
-                    {currentList.map((row) => {
-                      const isBreak = row.type === "break";
-                      const isLunch = row.type === "lunch";
+              {/* Timetable Tables */}
+              {activeTab === "primary" ? (
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-white/[0.05] border-b border-white/10 text-[#d4af37] text-xs uppercase tracking-widest font-semibold">
+                        <th className="py-4 px-6">Activity</th>
+                        <th className="py-4 px-6">From</th>
+                        <th className="py-4 px-6">To</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-sm sm:text-base">
+                      {currentList.map((row) => {
+                        const isBreak = row.type === "break";
+                        const isLunch = row.type === "lunch";
 
-                      return (
-                        <tr
-                          key={`${row.period}-${row.from}`}
-                          className={`transition-colors ${
-                            isBreak
-                              ? "bg-[#d4af37]/10 text-[#d4af37] font-medium"
-                              : isLunch
-                              ? "bg-[#1b4d32]/30 text-[#d4af37] font-medium"
-                              : "hover:bg-white/[0.02] text-white/90"
-                          }`}
-                        >
-                          <td className="py-4 px-6 flex items-center gap-3">
-                            {isBreak ? (
-                              <Coffee className="w-4 h-4 text-[#d4af37] shrink-0" />
-                            ) : isLunch ? (
-                              <Utensils className="w-4 h-4 text-[#d4af37] shrink-0" />
-                            ) : (
-                              <BookOpen className="w-4 h-4 text-white/40 shrink-0" />
-                            )}
-                            <span className={isBreak || isLunch ? "font-serif italic text-base" : "font-medium"}>
-                              {row.period}
-                            </span>
-                          </td>
-                          <td className="py-4 px-6 font-mono text-sm tracking-wide text-white/80">{row.from}</td>
-                          <td className="py-4 px-6 font-mono text-sm tracking-wide text-white/80">{row.to}</td>
+                        return (
+                          <tr
+                            key={`${row.period}-${row.from}`}
+                            className={`transition-colors ${
+                              isBreak
+                                ? "bg-[#d4af37]/10 text-[#d4af37] font-medium"
+                                : isLunch
+                                ? "bg-[#1b4d32]/30 text-[#d4af37] font-medium"
+                                : "hover:bg-white/[0.02] text-white/90"
+                            }`}
+                          >
+                            <td className="py-4 px-6 flex items-center gap-3">
+                              {isBreak ? (
+                                <Coffee className="w-4 h-4 text-[#d4af37] shrink-0" />
+                              ) : isLunch ? (
+                                <Utensils className="w-4 h-4 text-[#d4af37] shrink-0" />
+                              ) : (
+                                <BookOpen className="w-4 h-4 text-white/40 shrink-0" />
+                              )}
+                              <span className={isBreak || isLunch ? "font-serif italic text-base" : "font-medium"}>
+                                {row.period}
+                              </span>
+                            </td>
+                            <td className="py-4 px-6 font-mono text-sm tracking-wide text-white/80">{row.from}</td>
+                            <td className="py-4 px-6 font-mono text-sm tracking-wide text-white/80">{row.to}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="space-y-8">
+                  {/* 1. Class Timing */}
+                  <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-white/[0.05] border-b border-white/10 text-[#d4af37] text-xs uppercase tracking-widest font-semibold">
+                          <th className="py-4 px-6">Class</th>
+                          <th className="py-4 px-6">Timing</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </motion.div>
+                      </thead>
+                      <tbody className="text-sm sm:text-base text-white/90">
+                        <tr className="hover:bg-white/[0.02]">
+                          <td className="py-4 px-6 font-medium">Std VI to IX</td>
+                          <td className="py-4 px-6 font-mono text-sm tracking-wide text-[#d4af37]">08:45 AM – 03:40 PM</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
 
-            {/* Right Column: Campus Image */}
-            <motion.div
-              initial={{ opacity: 0, x: 40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1 }}
-              className="lg:col-span-4"
-            >
-              <div className="sticky top-28 space-y-6">
-                <div className="relative rounded-[2rem] overflow-hidden aspect-[4/5] shadow-2xl border border-white/10 group">
-                  <img
-                    src={aboutImage2}
-                    alt="School Assembly and Timetable"
-                    className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/90 via-transparent to-transparent"></div>
-                  <div className="absolute bottom-6 left-6 right-6 text-white">
-                    <p className="font-serif text-xl mb-1">Morning Assembly</p>
-                    <p className="text-xs text-white/70 uppercase tracking-widest">Punctuality & Discipline</p>
+                  {/* 2. Daily Timetable */}
+                  <div className="space-y-3">
+                    <h4 className="font-serif text-xl sm:text-2xl text-white">2. Daily Timetable</h4>
+                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-white/[0.05] border-b border-white/10 text-[#d4af37] text-xs uppercase tracking-widest font-semibold">
+                            <th className="py-4 px-6">S.No</th>
+                            <th className="py-4 px-6">Period / Activity</th>
+                            <th className="py-4 px-6">Start Time</th>
+                            <th className="py-4 px-6">End Time</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5 text-sm sm:text-base">
+                          {secondaryTimetable.map((row, idx) => {
+                            const isBreak = row.type === "break";
+                            const isLunch = row.type === "lunch";
+
+                            return (
+                              <tr
+                                key={`${row.period}-${row.from}`}
+                                className={`transition-colors ${
+                                  isBreak
+                                    ? "bg-[#d4af37]/10 text-[#d4af37] font-medium"
+                                    : isLunch
+                                    ? "bg-[#1b4d32]/30 text-[#d4af37] font-medium"
+                                    : "hover:bg-white/[0.02] text-white/90"
+                                }`}
+                              >
+                                <td className="py-4 px-6 font-mono text-sm text-white/70">{idx + 1}</td>
+                                <td className="py-4 px-6 flex items-center gap-3">
+                                  {isBreak ? (
+                                    <Coffee className="w-4 h-4 text-[#d4af37] shrink-0" />
+                                  ) : isLunch ? (
+                                    <Utensils className="w-4 h-4 text-[#d4af37] shrink-0" />
+                                  ) : (
+                                    <BookOpen className="w-4 h-4 text-white/40 shrink-0" />
+                                  )}
+                                  <span className={isBreak || isLunch ? "font-serif italic text-base" : "font-medium"}>
+                                    {row.period}
+                                  </span>
+                                </td>
+                                <td className="py-4 px-6 font-mono text-sm tracking-wide text-white/80">{row.from}</td>
+                                <td className="py-4 px-6 font-mono text-sm tracking-wide text-white/80">{row.to}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 3. Board Exam Coaching Class */}
+                  <div className="space-y-3">
+                    <h4 className="font-serif text-xl sm:text-2xl text-white">3. Board Exam Coaching Class</h4>
+                    <div className="overflow-hidden rounded-2xl border border-[#d4af37]/30 bg-[#d4af37]/5">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-white/[0.05] border-b border-white/10 text-[#d4af37] text-xs uppercase tracking-widest font-semibold">
+                            <th className="py-4 px-6">Class</th>
+                            <th className="py-4 px-6">Timing</th>
+                            <th className="py-4 px-6">Description</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-sm sm:text-base text-white/90">
+                          <tr className="hover:bg-white/[0.02]">
+                            <td className="py-4 px-6 font-medium">Std X to XII</td>
+                            <td className="py-4 px-6 font-mono text-sm tracking-wide text-[#d4af37]">03:40 PM – 04:30 PM</td>
+                            <td className="py-4 px-6">Board Exam Coaching Class</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
+              )}
 
-                <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-xs text-white/70 space-y-2">
-                  <p className="font-semibold text-white text-sm">Bell Protocol</p>
-                  <p>Students are requested to be seated inside classrooms 5 minutes prior to the first bell at 08:45 AM.</p>
-                </div>
+              <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 text-xs sm:text-sm text-white/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p className="font-semibold text-white">Bell Protocol</p>
+                <p>Students are requested to be seated inside classrooms 5 minutes prior to the first bell at 08:45 AM.</p>
               </div>
             </motion.div>
           </div>

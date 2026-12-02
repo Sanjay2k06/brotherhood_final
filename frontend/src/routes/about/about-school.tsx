@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageHeader } from "@/components/PageHeader";
 import { useState, useEffect } from "react";
-import aboutImage from "../../images/aboutimage3.jpg";
+import aboutImage from "../../images/hero-campus-2.jpg";
 import { motion } from "motion/react";
 import { fadeUp, staggerContainer } from "../../lib/motion";
 import { API_BASE } from "@/config";
@@ -76,9 +76,9 @@ function AboutSchoolPage() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 1, ease: "easeOut" }}
-              className="relative max-w-md mx-auto lg:mr-0 lg:ml-auto w-full"
+              className="relative max-w-xl mx-auto lg:mr-0 lg:ml-auto w-full"
             >
-              <div className="relative rounded-[2rem] overflow-hidden aspect-[4/5] shadow-2xl">
+              <div className="relative rounded-[2rem] overflow-hidden aspect-[4/3] shadow-2xl">
                 <img src={aboutImage} alt="Brotherhood School Legacy" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-[#0a2b18]/10 mix-blend-multiply"></div>
               </div>

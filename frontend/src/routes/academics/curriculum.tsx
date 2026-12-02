@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { ArrowRight } from "lucide-react";
-import aboutImage4 from "../../images/aboutimage4.jpeg";
+import libraryImg from "../../images/library.jpg";
 import { motion } from "motion/react";
 
 const fadeUp = {
@@ -119,18 +119,13 @@ function CurriculumPage() {
               initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 1 }}
               className="lg:col-span-5 relative"
             >
-              <div className="relative rounded-[2.5rem] overflow-hidden aspect-[4/5] shadow-[0_20px_40px_-15px_rgba(10,43,24,0.2)] group">
+              <div className="relative rounded-[2.5rem] overflow-hidden aspect-[4/3] shadow-[0_20px_40px_-15px_rgba(10,43,24,0.2)] group">
                 <img
-                  src={aboutImage4}
-                  alt="School Science Lab Experiments"
+                  src={libraryImg}
+                  alt="Brotherhood School Library"
                   className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-[#0a2b18]/10 group-hover:bg-transparent transition-colors duration-700"></div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/90 via-transparent to-transparent"></div>
-                <div className="absolute bottom-8 left-8 right-8 text-white">
-                   <p className="font-serif text-2xl mb-1">Practical Learning</p>
-                   <p className="text-sm font-light text-white/80 uppercase tracking-widest">Science Laboratory</p>
-                </div>
               </div>
             </motion.div>
             

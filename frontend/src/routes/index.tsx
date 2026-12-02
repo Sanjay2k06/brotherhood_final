@@ -7,20 +7,22 @@ import { fadeUp, fadeLeft, fadeRight, staggerContainer, buttonHover, buttonTap, 
 import { API_BASE } from "@/config";
 import { NoticeAndMilestonesBar } from "@/components/home/NoticeAndMilestonesBar";
 import { HonorsSpotlightSection } from "@/components/home/HonorsSpotlightSection";
+import { HeroBackgroundSlideshow } from "@/components/HeroBackgroundSlideshow";
+import { KnockoutLandingSection } from "@/components/KnockoutLandingSection";
+import { checkStartedOnHomeRefresh } from "@/lib/routeSplashMeta";
 
 // Optimized Images
-import heroImage from "../images/herosection1.jpg";
-import aboutImage from "../images/aboutimage3.jpg";
-import campusImage1 from "../images/aboutimage2.jpg";
-import campusImage2 from "../images/schooluniform.jpg";
-import campusImage3 from "../images/house.jpg";
-import sportsImage from "../images/sports.jpg";
-import artsImage from "../images/choir.jpg";
+import aboutImage from "../images/about-campus.jpg";
+import campusImage1 from "../images/christmas-celebrations.jpg";
+import campusImage2 from "../images/campus-courtyard.jpg";
+import campusImage3 from "../images/campus-entrance.jpg";
+import sportsImage from "../images/sports-athletics.jpg";
+import artsImage from "../images/arts-culture.jpg";
 import principalImage from "../images/Shima Picture corrected (1).jpeg";
-import facilityImage1 from "../images/result.jpg";
-import facilityImage2 from "../images/aboutimage2.jpg";
-import facilityImage3 from "../images/herosection.jpg";
-import galleryImage from "../images/ecoclub.jpg";
+import facilityImage1 from "../images/biology-lab.jpg";
+import facilityImage2 from "../images/smart-classroom.jpg";
+import facilityImage3 from "../images/library.jpg";
+import galleryImage from "../images/visual-archive.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,10 +35,19 @@ export const Route = createFileRoute("/")({
 });
 
 function RouteComponent() {
+  const [showKnockout, setShowKnockout] = useState(false);
+
+  useEffect(() => {
+    setShowKnockout(checkStartedOnHomeRefresh());
+  }, []);
+
   return (
     <div className="bg-[#f7faf8] text-[#0d361e] font-sans selection:bg-[#1b4d32] selection:text-white">
       <Hero />
-      <NoticeAndMilestonesBar />
+      {showKnockout && <KnockoutLandingSection />}
+      <div id="home-after-knockout">
+        <NoticeAndMilestonesBar />
+      </div>
       <AboutSchool />
       <Philosophy />
       <CampusLife />
@@ -55,19 +66,11 @@ function RouteComponent() {
 function Hero() {
   return (
     <section className="relative min-h-screen w-full flex items-center justify-start overflow-hidden bg-[#05140b] pt-20 pb-12">
-      {/* Cinematic Background Image with entry animation */}
-      <motion.div
-        className="absolute inset-0 w-full h-full"
-        initial={{ scale: 1.12, filter: "blur(8px)" }}
-        animate={{ scale: 1, filter: "blur(0px)" }}
-        transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <img
-          src={heroImage}
-          alt="Brotherhood School Campus"
-          className="w-full h-full object-cover object-center contrast-105"
-        />
-      </motion.div>
+      {/* Cinematic Background Slideshow */}
+      <HeroBackgroundSlideshow
+        imageClassName="w-full h-full object-cover object-center contrast-105"
+        alt="Brotherhood School Campus"
+      />
 
       {/* Directional vignette for balanced contrast without image blowout */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#05140b]/85 via-[#0a2b18]/50 to-[#05140b]/20 z-10" />
@@ -82,16 +85,16 @@ function Hero() {
           initial="hidden"
           animate="visible"
           variants={staggerContainer}
-          className="max-w-3xl space-y-4 sm:space-y-5 flex flex-col items-start"
+          className="max-w-5xl space-y-5 sm:space-y-6 flex flex-col items-start"
         >
           <motion.div variants={fadeUp} className="inline-flex items-center gap-3 sm:gap-4">
             <div className="h-[1px] w-6 sm:w-8 bg-[#d4af37]"></div>
-            <span className="text-[#d4af37] text-xs sm:text-sm uppercase tracking-[0.2em] font-semibold">Established 1991</span>
+            <span className="text-[#d4af37] text-xs sm:text-sm md:text-base uppercase tracking-[0.22em] font-semibold">Established 1991</span>
             <div className="h-[1px] w-6 sm:w-8 bg-[#d4af37]"></div>
           </motion.div>
 
           {/* Majestic Typography */}
-          <motion.h1 variants={fadeUp} className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[4.25rem] text-white leading-[1.08] sm:leading-[1.04] font-normal tracking-tight text-balance drop-shadow-2xl break-words">
+          <motion.h1 variants={fadeUp} className="font-serif italic text-4xl sm:text-5xl md:text-6xl lg:text-[5rem] xl:text-[5.5rem] text-white leading-[1.06] sm:leading-[1.02] font-light tracking-tight text-balance drop-shadow-2xl break-words">
             Building Future <br className="hidden md:block" />
             <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#d4af37] to-[#f9e596] font-light drop-shadow-[0_0_15px_rgba(212,175,55,0.3)]">Leaders Through Excellence</span> <br className="hidden md:block" />
             in Education
@@ -99,7 +102,7 @@ function Hero() {
 
           {/* Refined Subtitle */}
           <motion.div variants={fadeUp} className="border-l-2 border-[#d4af37]/50 pl-4 sm:pl-6 py-1">
-            <p className="text-[#e2e8f0] text-sm sm:text-base max-w-2xl font-light leading-relaxed text-balance opacity-95">
+            <p className="text-[#e2e8f0] text-base sm:text-lg md:text-xl max-w-3xl font-light leading-relaxed text-balance opacity-95">
               Brotherhood Matriculation Higher Secondary School has been shaping young minds since 1991 by providing quality education, strong moral values, innovative teaching methods, and a nurturing environment where every child can achieve academic excellence and holistic development.
             </p>
           </motion.div>
@@ -209,8 +212,8 @@ function AboutSchool() {
           className="relative"
         >
           <div className="hidden sm:block absolute -inset-3 rounded-[2.4rem] border border-[#d4af37]/30 pointer-events-none"></div>
-          <div className="relative rounded-[2rem] overflow-hidden aspect-[4/5] shadow-[0_28px_60px_-15px_rgba(10,43,24,0.22)] ring-1 ring-[#0a2b18]/10 group">
-            <img src={aboutImage} alt="Students learning" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+          <div className="relative rounded-[2rem] overflow-hidden aspect-[4/3] shadow-[0_28px_60px_-15px_rgba(10,43,24,0.22)] ring-1 ring-[#0a2b18]/10 group">
+            <img src={aboutImage} alt="Brotherhood Matriculation Higher Secondary School Campus" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/25 via-transparent to-transparent pointer-events-none"></div>
           </div>
         </motion.div>
@@ -304,10 +307,10 @@ function CampusLife() {
             initial={{ opacity: 0, scale: 0.96 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8 }}
             className="md:col-span-8 md:row-span-2 rounded-3xl overflow-hidden relative group ring-1 ring-[#0a2b18]/10 hover:ring-[#d4af37]/50 shadow-lg hover:shadow-2xl transition-all duration-500"
           >
-            <img src={campusImage1} alt="Campus Event" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+            <img src={campusImage1} alt="Christmas Celebrations at Brotherhood School" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/85 via-[#0a2b18]/15 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-500"></div>
             <div className="absolute bottom-6 left-6 sm:bottom-8 sm:left-8 text-white">
-              <p className="font-serif text-xl sm:text-2xl drop-shadow">Annual Celebrations</p>
+              <p className="font-serif text-xl sm:text-2xl drop-shadow">Christmas Celebrations</p>
             </div>
           </motion.div>
 
@@ -315,21 +318,15 @@ function CampusLife() {
             initial={{ opacity: 0, scale: 0.96 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.15, duration: 0.8 }}
             className="md:col-span-4 md:row-span-1 rounded-3xl overflow-hidden relative group ring-1 ring-[#0a2b18]/10 hover:ring-[#d4af37]/50 shadow-md hover:shadow-xl transition-all duration-500"
           >
-            <img src={campusImage2} alt="Students" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+            <img src={campusImage2} alt="Brotherhood School Courtyard and Students" loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/30 via-transparent to-transparent group-hover:opacity-40 transition-opacity duration-500"></div>
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.25, duration: 0.8 }}
-            className="md:col-span-4 md:row-span-1 rounded-3xl overflow-hidden relative group bg-[#0a2b18] p-6 sm:p-8 flex flex-col justify-between text-white ring-1 ring-[#d4af37]/25 hover:ring-[#d4af37]/60 shadow-lg hover:shadow-2xl transition-all duration-500"
+            className="md:col-span-4 md:row-span-1 rounded-3xl overflow-hidden relative group ring-1 ring-[#0a2b18]/10 hover:ring-[#d4af37]/50 shadow-md hover:shadow-xl transition-all duration-500"
           >
-            <img src={campusImage3} alt="House Activities" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover opacity-35 transition-transform duration-1000 group-hover:scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-br from-[#0a2b18]/92 via-[#1b4d32]/85 to-[#05140b]/92"></div>
-            <div className="relative z-10">
-              <Calendar className="w-6 h-6 sm:w-8 sm:h-8 text-[#d4af37] mb-3 sm:mb-4" />
-              <h3 className="font-serif text-xl sm:text-2xl mb-1.5 sm:mb-2">Rich Traditions</h3>
-              <p className="text-white/85 text-xs sm:text-sm font-light leading-relaxed">From House Competitions to cultural festivals, life at Brotherhood is deeply enriching.</p>
-            </div>
+            <img src={campusImage3} alt="Brotherhood School Entrance" loading="lazy" decoding="async" className="w-full h-full object-cover object-[center_65%] transition-transform duration-1000 group-hover:scale-105" />
           </motion.div>
         </div>
       </div>
@@ -377,9 +374,8 @@ function Academics() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: idx * 0.12, duration: 0.7 }}
-              className={`group p-6 sm:p-9 rounded-3xl border border-[#e6ece8] bg-gradient-to-b from-[#f7faf8] to-white hover:border-[#d4af37]/55 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ${
-                idx === 2 ? "md:col-span-2 flex flex-col md:flex-row md:items-center md:justify-between md:gap-8" : ""
-              }`}
+              className={`group p-6 sm:p-9 rounded-3xl border border-[#e6ece8] bg-gradient-to-b from-[#f7faf8] to-white hover:border-[#d4af37]/55 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ${idx === 2 ? "md:col-span-2 flex flex-col md:flex-row md:items-center md:justify-between md:gap-8" : ""
+                }`}
             >
               <div className={idx === 2 ? "md:shrink-0 md:min-w-[210px]" : ""}>
                 <div className="text-[#1b4d32] text-xs sm:text-sm uppercase tracking-wider font-semibold mb-2">{prog.subtitle}</div>
@@ -407,7 +403,7 @@ function StudentLife() {
             className="w-full md:w-1/2"
           >
             <div className="aspect-[4/3] rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
-              <img src={sportsImage} alt="Sports and Athletics" loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" />
+              <img src={sportsImage} alt="Sports and Athletics" loading="lazy" decoding="async" className="w-full h-full object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-1000" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/20 via-transparent to-transparent pointer-events-none"></div>
             </div>
           </motion.div>
@@ -432,8 +428,8 @@ function StudentLife() {
             initial={{ opacity: 0, x: 32 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }}
             className="w-full md:w-1/2"
           >
-            <div className="aspect-[4/3] rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
-              <img src={artsImage} alt="Arts and Culture" loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" />
+            <div className="aspect-[12/5] rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
+              <img src={artsImage} alt="Arts and Culture" loading="lazy" decoding="async" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/20 via-transparent to-transparent pointer-events-none"></div>
             </div>
           </motion.div>
@@ -520,7 +516,7 @@ function PrincipalMessage() {
 
 function Facilities() {
   const items = [
-    { icon: <Microscope className="w-5 h-5" />, title: "Science Laboratories", span: "md:col-span-2 md:row-span-2", img: facilityImage1 },
+    { icon: <Microscope className="w-5 h-5" />, title: "Biology Lab", span: "md:col-span-2 md:row-span-2", img: facilityImage1 },
     { icon: <Monitor className="w-5 h-5" />, title: "Smart Classrooms", span: "md:col-span-1 md:row-span-1", img: facilityImage2 },
     { icon: <Library className="w-5 h-5" />, title: "Library Resource Center", span: "md:col-span-1 md:row-span-1", img: facilityImage3 },
   ];

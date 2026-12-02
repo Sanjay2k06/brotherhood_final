@@ -16,7 +16,7 @@ export const DEFAULT_UNIFORMS: SchoolUniformItem[] = [
     id: "uni-2",
     section: "Secondary (Classes VI to XII)",
     boys_uniform: "Navy blue trousers, light blue shirts, black shoes, school belt & tie.",
-    girls_uniform: "Navy blue salwar suit with light blue dupatta and black shoes.",
+    girls_uniform: "Navy blue salwar suit with light blue coat and black shoes.",
   },
 ];
 
