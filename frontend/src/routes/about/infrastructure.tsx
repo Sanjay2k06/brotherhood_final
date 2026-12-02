@@ -11,7 +11,7 @@ import physicsLabImg from "../../images/physics-lab.jpg";
 import smartClassroomImg from "../../images/smart-classroom.jpg";
 import playgroundImg from "../../images/playground.jpg";
 import schoolTransportImg from "../../images/school-transport.jpg";
-import { ArrowRight, Laptop, BookOpen, Compass, Trophy, Microscope, MessageSquare, Tv, Dna, FlaskConical, Atom, Bus } from "lucide-react";
+import { ArrowRight, Laptop, BookOpen, Palette, Trophy, Smile, MessageSquare, Tv, Dna, FlaskConical, Atom, Bus } from "lucide-react";
 import { motion } from "motion/react";
 
 const fadeUp = {
@@ -61,9 +61,9 @@ function InfrastructurePage() {
       image: physicsLabImg,
     },
     {
-      name: "Mathematics Laboratory",
-      desc: "The Mathematics Laboratory encourages experiential learning through mathematical models, activities, puzzles, games, charts, and practical demonstrations that help students understand mathematical concepts with confidence and creativity.",
-      icon: Microscope,
+      name: "Kids Play Area",
+      desc: "A safe, vibrant, and thoughtfully designed play zone featuring age-appropriate equipment, cushioned surfaces, and interactive outdoor stations that nurture motor skills, joyful exploration, and social interaction among young learners.",
+      icon: Smile,
     },
     {
       name: "English Laboratory",
@@ -71,9 +71,9 @@ function InfrastructurePage() {
       icon: MessageSquare,
     },
     {
-      name: "Robotics Laboratory",
-      desc: "The Robotics Laboratory introduces students to robotics, STEM education, coding, programming, innovation, automation, and problem-solving skills, encouraging creativity and technological thinking from an early age.",
-      icon: Compass,
+      name: "Primary Activity Class",
+      desc: "Dedicated activity classrooms equipped with Montessori manipulatives, storytelling corners, art supplies, and hands-on learning kits that foster curiosity, foundational numeracy, creativity, and joyful discovery in the primary years.",
+      icon: Palette,
     },
     {
       name: "Library",

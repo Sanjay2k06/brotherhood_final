@@ -10,7 +10,7 @@ import {
   useNavigate,
   useLocation,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { pageTransitionVariants } from "../lib/motion";
 import {
@@ -157,6 +157,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const navigate = useNavigate();
   const location = useLocation();
+  const lenisRef = useRef<Lenis | null>(null);
 
   // Initialize global Lenis smooth scroll
   useEffect(() => {
@@ -168,6 +169,7 @@ function RootComponent() {
       gestureOrientation: "vertical",
       smoothWheel: true,
     });
+    lenisRef.current = lenis;
 
     let animationFrameId: number;
 
@@ -181,6 +183,7 @@ function RootComponent() {
     return () => {
       cancelAnimationFrame(animationFrameId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
 
@@ -192,6 +195,18 @@ function RootComponent() {
     if (location.pathname !== "/") {
       clearHomeRefreshFlag();
     }
+
+    // Ensure every route change starts cleanly from the top Hero section
+    const resetToHeroTop = () => {
+      lenisRef.current?.scrollTo(0, { immediate: true });
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+
+    resetToHeroTop();
+    const rafId = requestAnimationFrame(resetToHeroTop);
+    return () => cancelAnimationFrame(rafId);
   }, [location.pathname]);
 
   return (

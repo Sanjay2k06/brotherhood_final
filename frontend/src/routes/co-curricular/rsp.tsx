@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Shield, Award } from "lucide-react";
 import { motion } from "motion/react";
-import aboutImage3 from "../../images/aboutimage3.jpg";
+import rspPatrolImg from "../../images/rsp-patrol.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 35 },
@@ -96,8 +96,8 @@ function RSPPage() {
           >
             <div className="relative aspect-[4/3] rounded-[2.5rem] overflow-hidden shadow-2xl group border-2 border-[#e2e8f0] bg-white">
               <img
-                src={aboutImage3}
-                alt="RSP Patrol Squad Parade"
+                src={rspPatrolImg}
+                alt="RSP Patrol Squad and Cadets"
                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/85 via-transparent to-transparent"></div>

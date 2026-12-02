@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import { Shield, Trophy, Sparkles, Award, Star, Compass, Flame, Leaf, Heart } from "lucide-react";
+import { Shield, Trophy, Award, Star, Compass, Flame, Leaf, Heart } from "lucide-react";
 import { motion } from "motion/react";
 import { API_BASE } from "@/config";
 import { getLocalHouseOverrides } from "@/lib/housesData";
@@ -508,44 +508,6 @@ function HousesPage() {
             </div>
           </section>
         )}
-
-        {/* 4. Cinematic Inter-House Championship Showcase */}
-        <section className="bg-gradient-to-br from-[#05140b] via-[#0a2b18] to-[#05140b] rounded-[3rem] p-8 sm:p-14 lg:p-16 text-white border border-[#d4af37]/30 shadow-2xl relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:28px_28px] opacity-15 pointer-events-none"></div>
-
-          <div className="grid md:grid-cols-12 gap-10 items-center relative z-10">
-            <div className="md:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 text-[#d4af37] text-xs font-bold uppercase tracking-widest">
-                <Sparkles className="w-4 h-4" /> Annual Inter-House Championship
-              </div>
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#f3eed9] leading-tight font-normal">
-                The Quest for the <span className="italic text-[#d4af37]">Cock House Trophy</span>
-              </h2>
-              <div className="space-y-4 text-white/80 font-light text-sm sm:text-base leading-relaxed">
-                <p>
-                  Throughout the academic year, students earn points for their respective houses through athletic meets, sports tournaments, science exhibitions, debate contests, and discipline scores.
-                </p>
-                <p>
-                  On the grand culmination of the Annual Sports Day, points from all terms are aggregated. The premier house securing top honors is awarded the prestigious Cock House Trophy amidst roaring student acclaim!
-                </p>
-              </div>
-            </div>
-
-            <div className="md:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-[340px] aspect-square rounded-3xl bg-gradient-to-br from-[#1b4d32]/60 to-[#05140b] border-2 border-[#d4af37]/50 p-8 flex flex-col items-center justify-center text-center shadow-[0_0_50px_rgba(212,175,55,0.2)] group">
-                <div className="w-24 h-24 rounded-full bg-[#d4af37]/15 border-2 border-[#d4af37] flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
-                  <Trophy className="w-12 h-12 text-[#d4af37]" />
-                </div>
-                <h4 className="font-serif text-2xl text-[#f3eed9] font-bold mb-1">
-                  Cock House Trophy
-                </h4>
-                <p className="text-[11px] uppercase tracking-[0.25em] text-[#d4af37] font-semibold">
-                  Annual Champions Honor
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
     </div>
   );

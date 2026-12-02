@@ -17,13 +17,17 @@ export function PageSplashOverlay({ pathname }: PageSplashOverlayProps) {
       return;
     }
 
-    // Small microtask allows route head() title to update before reading fallback document.title
+    setMeta(getRouteSplashMeta(pathname));
+    setVisible(true);
+
+    // Refresh fallback title once head() metadata settles, and ensure page rests at top Hero
     const rafId = requestAnimationFrame(() => {
       setMeta(getRouteSplashMeta(pathname));
-      setVisible(true);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     });
 
     const hideTimer = window.setTimeout(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
       setVisible(false);
     }, 1150);
 

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import { Laptop, Tv, Languages, Binary, Cpu, Dna, FlaskConical, Atom, BookOpen, Sparkles } from "lucide-react";
+import { Laptop, Tv, Languages, Smile, Palette, Dna, FlaskConical, Atom, BookOpen, Sparkles } from "lucide-react";
 import biologyLabImg from "../images/biology-lab.jpg";
 import computerLabImg from "../images/computer-lab.jpg";
 import libraryImg from "../images/library.jpg";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/features")({
   head: () => ({
     meta: [
       { title: "Campus Features & Labs — Brotherhood School" },
-      { name: "description", content: "Explore the advanced laboratories, smart classrooms, robotics, and STEM facilities at Brotherhood School." },
+      { name: "description", content: "Explore the advanced laboratories, smart classrooms, kids play area, and primary activity spaces at Brotherhood School." },
     ],
   }),
   component: FeaturesPage,
@@ -41,9 +41,9 @@ function FeaturesPage() {
       image: smartClassroomImg,
     },
     {
-      title: "Mathematics Laboratory",
-      desc: "The Mathematics Laboratory encourages experiential learning through mathematical models, activities, puzzles, games, charts, and practical demonstrations that help students understand mathematical concepts with confidence and creativity.",
-      icon: Binary,
+      title: "Kids Play Area",
+      desc: "A safe, vibrant, and thoughtfully designed play zone featuring age-appropriate equipment, cushioned surfaces, and interactive outdoor stations that nurture motor skills, joyful exploration, and social interaction among young learners.",
+      icon: Smile,
       color: "hover:border-purple-400 bg-purple-500/5"
     },
     {
@@ -53,9 +53,9 @@ function FeaturesPage() {
       color: "hover:border-emerald-400 bg-emerald-500/5"
     },
     {
-      title: "Robotics Laboratory",
-      desc: "The Robotics Laboratory introduces students to robotics, STEM education, coding, programming, innovation, automation, and problem-solving skills, encouraging creativity and technological thinking from an early age.",
-      icon: Cpu,
+      title: "Primary Activity Class",
+      desc: "Dedicated activity classrooms equipped with Montessori manipulatives, storytelling corners, art supplies, and hands-on learning kits that foster curiosity, foundational numeracy, creativity, and joyful discovery in the primary years.",
+      icon: Palette,
       color: "hover:border-red-400 bg-red-500/5"
     },
     {
@@ -99,7 +99,7 @@ function FeaturesPage() {
       <PageHeader
         eyebrow="Campus Learning Resources"
         title="Modern Learning Facilities"
-        subtitle="Exploring our smart classrooms, specialized science labs, and future-ready robotics facilities."
+        subtitle="Exploring our smart classrooms, specialized science labs, kids play area, and primary activity spaces."
       />
 
       <section className="max-w-7xl mx-auto px-6 py-20 space-y-12">
