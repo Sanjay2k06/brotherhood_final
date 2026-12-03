@@ -16,17 +16,9 @@ const ROUTE_SPLASH_MAP: Record<string, RouteSplashMeta> = {
     title: "About our School",
     eyebrow: "Introduction & Legacy",
   },
-  "/about/correspondent-message": {
-    title: "Correspondent's Message",
-    eyebrow: "Leadership & Stewardship",
-  },
   "/about/infrastructure": {
     title: "Infrastructure",
     eyebrow: "Campus Resources",
-  },
-  "/about/principal-message": {
-    title: "Principal's Message",
-    eyebrow: "Leadership & Vision",
   },
   "/about/vision-mission": {
     title: "Vision & Mission",

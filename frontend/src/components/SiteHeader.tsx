@@ -8,8 +8,6 @@ const sections = {
   about: [
     { to: "/about/about-school", label: "About School" },
     { to: "/about/vision-mission", label: "Vision & Mission" },
-    { to: "/about/principal-message", label: "Principal's Message" },
-    { to: "/about/correspondent-message", label: "Correspondent's Message" },
     { to: "/about/infrastructure", label: "Infrastructure" },
   ],
   academics: [

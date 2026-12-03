@@ -156,11 +156,6 @@ function FounderMessagePage() {
               <ArrowRight className="w-4 h-4 text-[#d4af37] group-hover:translate-x-1 transition-transform" />
             </Link>
             
-            <Link to="/about/principal-message" className="w-full sm:w-auto group flex items-center justify-between gap-4 px-8 py-4 bg-white border border-[#e2e8f0] rounded-full hover:border-[#0a2b18]/30 hover:shadow-lg transition-all duration-300">
-              <span className="text-[#0a2b18] font-medium">Principal's Message</span>
-              <ArrowRight className="w-4 h-4 text-[#d4af37] group-hover:translate-x-1 transition-transform" />
-            </Link>
-            
             <Link to="/about/about-school" className="w-full sm:w-auto group flex items-center justify-between gap-4 px-8 py-4 bg-[#0a2b18] border border-[#0a2b18] rounded-full hover:bg-[#1b4d32] transition-colors duration-300">
               <span className="text-white font-medium">About the School</span>
               <ArrowRight className="w-4 h-4 text-[#d4af37] group-hover:translate-x-1 transition-transform" />

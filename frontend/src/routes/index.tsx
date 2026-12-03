@@ -16,9 +16,8 @@ import aboutImage from "../images/about-campus.jpg";
 import campusImage1 from "../images/christmas-celebrations.jpg";
 import campusImage2 from "../images/campus-courtyard.jpg";
 import campusImage3 from "../images/campus-entrance.jpg";
-import sportsImage from "../images/sports-athletics.jpg";
-import artsImage from "../images/arts-culture.jpg";
-import principalImage from "../images/Shima Picture corrected (1).jpeg";
+import sportsImage from "../images/sports-champion.jpg";
+import artsImage from "../images/arts-culture-stage.jpg";
 import facilityImage1 from "../images/biology-lab.jpg";
 import facilityImage2 from "../images/smart-classroom.jpg";
 import facilityImage3 from "../images/library.jpg";
@@ -53,7 +52,6 @@ function RouteComponent() {
       <CampusLife />
       <Academics />
       <StudentLife />
-      <PrincipalMessage />
       <NewsAndEvents />
       <HonorsSpotlightSection />
       <Facilities />
@@ -402,8 +400,8 @@ function StudentLife() {
             initial={{ opacity: 0, x: -32 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }}
             className="w-full md:w-1/2"
           >
-            <div className="aspect-[4/3] rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
-              <img src={sportsImage} alt="Sports and Athletics" loading="lazy" decoding="async" className="w-full h-full object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-1000" />
+            <div className="aspect-[3/4] max-w-md mx-auto rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
+              <img src={sportsImage} alt="Sports and Athletics Champion" loading="lazy" decoding="async" className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-1000" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/20 via-transparent to-transparent pointer-events-none"></div>
             </div>
           </motion.div>
@@ -428,8 +426,8 @@ function StudentLife() {
             initial={{ opacity: 0, x: 32 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }}
             className="w-full md:w-1/2"
           >
-            <div className="aspect-[12/5] rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
-              <img src={artsImage} alt="Arts and Culture" loading="lazy" decoding="async" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000" />
+            <div className="aspect-[16/9] rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-[0_24px_50px_-15px_rgba(10,43,24,0.18)] ring-1 ring-[#0a2b18]/10 relative group">
+              <img src={artsImage} alt="Arts and Culture Performance" loading="lazy" decoding="async" className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/20 via-transparent to-transparent pointer-events-none"></div>
             </div>
           </motion.div>
@@ -447,68 +445,6 @@ function StudentLife() {
             </motion.p>
           </motion.div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function PrincipalMessage() {
-  return (
-    <section className="py-16 sm:py-24 lg:py-28 bg-[#0a2b18] px-4 sm:px-6 relative overflow-hidden">
-      <div className="absolute left-0 top-0 w-full h-full bg-[radial-gradient(ellipse_at_top_right,rgba(27,77,50,0.45),transparent_55%)]"></div>
-
-      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-10 sm:gap-16 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.9 }}
-          className="lg:w-2/5 shrink-0 w-full"
-        >
-          <div className="relative max-w-[280px] sm:max-w-[350px] md:max-w-[380px] mx-auto">
-            <div className="absolute inset-0 bg-[#d4af37]/20 rounded-full blur-3xl pointer-events-none"></div>
-            <div className="absolute inset-0 rounded-t-full rounded-b-[2.5rem] sm:rounded-b-[3rem] border border-[#d4af37]/35 translate-x-3 translate-y-3 pointer-events-none"></div>
-            <div className="aspect-[3/4] w-full rounded-t-full rounded-b-[2.5rem] sm:rounded-b-[3rem] overflow-hidden border-2 border-[#d4af37]/40 shadow-2xl relative z-10">
-              <img src={principalImage} alt="Principal" loading="lazy" decoding="async" className="w-full h-full object-cover object-top" />
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}
-          className="lg:w-3/5 space-y-5 sm:space-y-6"
-        >
-          {/* Section Eyebrow & Title */}
-          <motion.div variants={fadeUp} className="space-y-2">
-            <div className="inline-flex items-center gap-3">
-              <div className="w-8 h-[1px] bg-[#d4af37]"></div>
-              <span className="text-[#d4af37] text-xs uppercase tracking-[0.2em] font-semibold">
-                Leadership &amp; Vision
-              </span>
-              <div className="w-8 h-[1px] bg-[#d4af37]"></div>
-            </div>
-            <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl text-white font-normal leading-tight">
-              Principal&apos;s <span className="italic text-[#d4af37]">Message</span>
-            </h2>
-          </motion.div>
-
-          <div className="text-[#d4af37]/80 pt-1">
-            <svg width="32" height="32" className="sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-              <path d="M14.017 21L16.417 14.5C16.817 13.5 17.517 11.5 17.517 9.5C17.517 6.5 15.017 4.5 11.517 4.5C11.517 4.5 11.017 4.5 10.517 4.6C11.017 3.5 12.017 2.5 13.517 2L12.517 1C10.517 1.5 8.517 3.5 7.517 6.5C6.517 9.5 6.517 12.5 6.517 12.5L8.517 12.5C8.517 12.5 9.017 12.5 9.517 12.5C9.517 12.5 10.017 12.5 10.017 14.5C10.017 16.5 8.517 17.5 8.517 17.5L7.517 21H14.017Z" />
-            </svg>
-          </div>
-          <motion.blockquote variants={fadeUp} className="font-serif text-lg sm:text-2xl lg:text-[1.7rem] text-white/95 leading-[1.65] font-light text-balance">
-            "Education is not merely the acquisition of knowledge but the development of life skills, values, character, and personality. At Brotherhood Matriculation Higher Secondary School, we are committed to providing value-based education that empowers students to become responsible, compassionate, and confident individuals."
-          </motion.blockquote>
-
-          <motion.div variants={fadeUp} className="pt-3 sm:pt-4 border-t border-white/10">
-            <h4 className="text-white text-lg sm:text-xl font-medium tracking-wide">Mrs. Shima Newton</h4>
-            <p className="text-[#d4af37] text-xs sm:text-sm uppercase tracking-widest mt-1">Principal (Higher Secondary)</p>
-          </motion.div>
-
-          <motion.div variants={fadeUp} className="pt-1">
-            <Link to="/about/principal-message" className="text-white/75 hover:text-[#d4af37] border-b border-white/30 hover:border-[#d4af37] pb-1 text-sm transition-colors">
-              Read Full Message
-            </Link>
-          </motion.div>
-        </motion.div>
       </div>
     </section>
   );

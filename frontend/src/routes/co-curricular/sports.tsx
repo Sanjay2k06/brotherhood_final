@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import { Trophy, Shield, Star, Calendar } from "lucide-react";
-import { motion } from "motion/react";
+import { Trophy } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import physicalEducationImg from "../../images/physical-education.jpg";
+import swimmingChampionImg from "../../images/swimming-champion.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
@@ -25,6 +27,25 @@ export const Route = createFileRoute("/co-curricular/sports")({
 });
 
 function SportsPage() {
+  const slides = [
+    {
+      src: physicalEducationImg,
+      alt: "Physical Education and Athletic Achievement",
+    },
+    {
+      src: swimmingChampionImg,
+      alt: "State Swimming Championship Overall Champion",
+    },
+  ];
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % slides.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
   const events = [
     { title: "Annual Sports Meet", desc: "Our hallmark event involving athletic track meets, relays, and march pasts by the four houses." },
     { title: "Inter-School Leagues", desc: "Participating in zonal football tournaments, chess leagues, and local table tennis meets." },
@@ -70,17 +91,41 @@ function SportsPage() {
               </div>
            </motion.div>
 
-           {/* Image Side */}
+           {/* Image Side — 3s Auto-Sliding 2-Image Showcase */}
            <motion.div 
              initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 }} 
              className="w-full lg:w-[54%]"
            >
-             <div className="relative aspect-[3/4] w-full max-w-xl mx-auto rounded-[3rem] overflow-hidden shadow-[0_30px_60px_-15px_rgba(10,43,24,0.15)] group border border-[#1b4d32]/10">
-               <img 
-                 src={physicalEducationImg} 
-                 alt="Physical Education and Athletic Achievement" 
-                 className="w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-105 opacity-95"
-               />
+             <div className="relative aspect-[3/4] w-full max-w-xl mx-auto rounded-[3rem] overflow-hidden shadow-[0_30px_60px_-15px_rgba(10,43,24,0.15)] group border border-[#1b4d32]/10 bg-[#05140b]">
+               <AnimatePresence mode="wait">
+                 <motion.img
+                   key={slides[activeSlide].src}
+                   src={slides[activeSlide].src}
+                   alt={slides[activeSlide].alt}
+                   initial={{ opacity: 0, scale: 1.03 }}
+                   animate={{ opacity: 1, scale: 1 }}
+                   exit={{ opacity: 0, scale: 0.98 }}
+                   transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                   className="w-full h-full object-cover object-top"
+                 />
+               </AnimatePresence>
+
+               {/* Slide Indicator Dots */}
+               <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#05140b]/55 backdrop-blur-md border border-white/15">
+                 {slides.map((slide, idx) => (
+                   <button
+                     key={slide.alt}
+                     type="button"
+                     aria-label={`Show slide ${idx + 1}`}
+                     onClick={() => setActiveSlide(idx)}
+                     className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                       activeSlide === idx
+                         ? "w-6 bg-[#d4af37]"
+                         : "w-2 bg-white/50 hover:bg-white/80"
+                     }`}
+                   />
+                 ))}
+               </div>
              </div>
            </motion.div>
          </div>

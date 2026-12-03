@@ -28,9 +28,7 @@ import { Route as StudentsRouteImport } from './routes/students'
 import { Route as TeachersRouteImport } from './routes/teachers'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as AboutAboutSchoolRouteImport } from './routes/about/about-school'
-import { Route as AboutCorrespondentMessageRouteImport } from './routes/about/correspondent-message'
 import { Route as AboutInfrastructureRouteImport } from './routes/about/infrastructure'
-import { Route as AboutPrincipalMessageRouteImport } from './routes/about/principal-message'
 import { Route as AboutVisionMissionRouteImport } from './routes/about/vision-mission'
 import { Route as AcademicsIndexRouteImport } from './routes/academics/index'
 import { Route as AcademicsAdmissionRouteImport } from './routes/academics/admission'
@@ -176,20 +174,9 @@ const AboutAboutSchoolRoute = AboutAboutSchoolRouteImport.update({
   path: '/about-school',
   getParentRoute: () => AboutRoute,
 } as any)
-const AboutCorrespondentMessageRoute =
-  AboutCorrespondentMessageRouteImport.update({
-    id: '/correspondent-message',
-    path: '/correspondent-message',
-    getParentRoute: () => AboutRoute,
-  } as any)
 const AboutInfrastructureRoute = AboutInfrastructureRouteImport.update({
   id: '/infrastructure',
   path: '/infrastructure',
-  getParentRoute: () => AboutRoute,
-} as any)
-const AboutPrincipalMessageRoute = AboutPrincipalMessageRouteImport.update({
-  id: '/principal-message',
-  path: '/principal-message',
   getParentRoute: () => AboutRoute,
 } as any)
 const AboutVisionMissionRoute = AboutVisionMissionRouteImport.update({
@@ -463,9 +450,7 @@ export interface FileRoutesByFullPath {
   '/students': typeof StudentsRouteWithChildren
   '/teachers': typeof TeachersRoute
   '/about/about-school': typeof AboutAboutSchoolRoute
-  '/about/correspondent-message': typeof AboutCorrespondentMessageRoute
   '/about/infrastructure': typeof AboutInfrastructureRoute
-  '/about/principal-message': typeof AboutPrincipalMessageRoute
   '/about/vision-mission': typeof AboutVisionMissionRoute
   '/academics/admission': typeof AcademicsAdmissionRoute
   '/academics/courses-offered': typeof AcademicsCoursesOfferedRoute
@@ -526,9 +511,7 @@ export interface FileRoutesByTo {
   '/scroll-stack-demo': typeof ScrollStackDemoRoute
   '/teachers': typeof TeachersRoute
   '/about/about-school': typeof AboutAboutSchoolRoute
-  '/about/correspondent-message': typeof AboutCorrespondentMessageRoute
   '/about/infrastructure': typeof AboutInfrastructureRoute
-  '/about/principal-message': typeof AboutPrincipalMessageRoute
   '/about/vision-mission': typeof AboutVisionMissionRoute
   '/academics/admission': typeof AcademicsAdmissionRoute
   '/academics/courses-offered': typeof AcademicsCoursesOfferedRoute
@@ -600,9 +583,7 @@ export interface FileRoutesById {
   '/students': typeof StudentsRouteWithChildren
   '/teachers': typeof TeachersRoute
   '/about/about-school': typeof AboutAboutSchoolRoute
-  '/about/correspondent-message': typeof AboutCorrespondentMessageRoute
   '/about/infrastructure': typeof AboutInfrastructureRoute
-  '/about/principal-message': typeof AboutPrincipalMessageRoute
   '/about/vision-mission': typeof AboutVisionMissionRoute
   '/academics/admission': typeof AcademicsAdmissionRoute
   '/academics/courses-offered': typeof AcademicsCoursesOfferedRoute
@@ -675,9 +656,7 @@ export interface FileRouteTypes {
     | '/students'
     | '/teachers'
     | '/about/about-school'
-    | '/about/correspondent-message'
     | '/about/infrastructure'
-    | '/about/principal-message'
     | '/about/vision-mission'
     | '/academics/admission'
     | '/academics/courses-offered'
@@ -738,9 +717,7 @@ export interface FileRouteTypes {
     | '/scroll-stack-demo'
     | '/teachers'
     | '/about/about-school'
-    | '/about/correspondent-message'
     | '/about/infrastructure'
-    | '/about/principal-message'
     | '/about/vision-mission'
     | '/academics/admission'
     | '/academics/courses-offered'
@@ -811,9 +788,7 @@ export interface FileRouteTypes {
     | '/students'
     | '/teachers'
     | '/about/about-school'
-    | '/about/correspondent-message'
     | '/about/infrastructure'
-    | '/about/principal-message'
     | '/about/vision-mission'
     | '/academics/admission'
     | '/academics/courses-offered'
@@ -1021,25 +996,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutAboutSchoolRouteImport
       parentRoute: typeof AboutRoute
     }
-    '/about/correspondent-message': {
-      id: '/about/correspondent-message'
-      path: '/correspondent-message'
-      fullPath: '/about/correspondent-message'
-      preLoaderRoute: typeof AboutCorrespondentMessageRouteImport
-      parentRoute: typeof AboutRoute
-    }
     '/about/infrastructure': {
       id: '/about/infrastructure'
       path: '/infrastructure'
       fullPath: '/about/infrastructure'
       preLoaderRoute: typeof AboutInfrastructureRouteImport
-      parentRoute: typeof AboutRoute
-    }
-    '/about/principal-message': {
-      id: '/about/principal-message'
-      path: '/principal-message'
-      fullPath: '/about/principal-message'
-      preLoaderRoute: typeof AboutPrincipalMessageRouteImport
       parentRoute: typeof AboutRoute
     }
     '/about/vision-mission': {
@@ -1390,18 +1351,14 @@ declare module '@tanstack/react-router' {
 
 interface AboutRouteChildren {
   AboutAboutSchoolRoute: typeof AboutAboutSchoolRoute
-  AboutCorrespondentMessageRoute: typeof AboutCorrespondentMessageRoute
   AboutInfrastructureRoute: typeof AboutInfrastructureRoute
-  AboutPrincipalMessageRoute: typeof AboutPrincipalMessageRoute
   AboutVisionMissionRoute: typeof AboutVisionMissionRoute
   AboutIndexRoute: typeof AboutIndexRoute
 }
 
 const AboutRouteChildren: AboutRouteChildren = {
   AboutAboutSchoolRoute: AboutAboutSchoolRoute,
-  AboutCorrespondentMessageRoute: AboutCorrespondentMessageRoute,
   AboutInfrastructureRoute: AboutInfrastructureRoute,
-  AboutPrincipalMessageRoute: AboutPrincipalMessageRoute,
   AboutVisionMissionRoute: AboutVisionMissionRoute,
   AboutIndexRoute: AboutIndexRoute,
 }
