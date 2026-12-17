@@ -3,6 +3,7 @@ import os
 import secrets
 from pathlib import Path
 from typing import List, Optional, Union
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -108,15 +109,28 @@ class Settings(BaseSettings):
 
     @property
     def ASYNC_DATABASE_URL(self) -> str:
-        url = self.DATABASE_URL
+        url = self.DATABASE_URL.strip()
         if url.startswith("postgres://"):
-            return url.replace("postgres://", "postgresql+asyncpg://", 1)
+            url = url.replace("postgres://", "postgresql+asyncpg://", 1)
         elif url.startswith("postgresql://"):
-            return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+            url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
         elif url.startswith("sqlite:///"):
             return url.replace("sqlite:///", "sqlite+aiosqlite:///", 1)
         elif url.startswith("sqlite://"):
             return url.replace("sqlite://", "sqlite+aiosqlite://", 1)
+
+        # Normalize libpq query params (e.g. Neon's sslmode & channel_binding) for asyncpg
+        if url.startswith("postgresql+asyncpg://"):
+            parsed = urlparse(url)
+            params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+            sslmode = params.pop("sslmode", None)
+            params.pop("channel_binding", None)
+            if sslmode and "ssl" not in params:
+                if sslmode.lower() in {"require", "verify-ca", "verify-full"}:
+                    params["ssl"] = "require"
+                elif sslmode.lower() == "disable":
+                    params["ssl"] = "disable"
+            url = urlunparse(parsed._replace(query=urlencode(params)))
         return url
 
     @property

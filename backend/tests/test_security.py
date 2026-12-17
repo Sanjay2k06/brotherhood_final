@@ -64,6 +64,14 @@ def test_production_config_rejects_weak_or_known_secret():
         SECRET_KEY="a" * 40,
     ).validate_production_safety()
 
+    neon_async_url = Settings(
+        DATABASE_URL="postgresql://user:pass@ep-test-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    ).ASYNC_DATABASE_URL
+    assert neon_async_url.startswith("postgresql+asyncpg://")
+    assert "sslmode=" not in neon_async_url
+    assert "channel_binding=" not in neon_async_url
+    assert "ssl=require" in neon_async_url
+
 
 def test_unauthenticated_endpoints_require_auth():
     async def _case():

@@ -6,10 +6,15 @@ from app.core.logging import logger
 
 engine_options = {}
 if "postgresql" in settings.ASYNC_DATABASE_URL:
+    pg_connect_args = {}
+    if "-pooler." in settings.ASYNC_DATABASE_URL:
+        pg_connect_args["statement_cache_size"] = 0
     engine_options = {
         "pool_pre_ping": True,
         "pool_size": 5,
         "max_overflow": 10,
+        "pool_recycle": 300,
+        **({"connect_args": pg_connect_args} if pg_connect_args else {}),
     }
 elif "sqlite" in settings.ASYNC_DATABASE_URL:
     engine_options = {
