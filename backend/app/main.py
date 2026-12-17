@@ -177,9 +177,12 @@ async def startup_db_setup():
                     "On ephemeral hosts (Render Free Tier), SQLite data will be lost on restart. "
                     "Configure PostgreSQL via DATABASE_URL."
                 )
-            if not (settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET):
+            has_cloudinary = bool(
+                settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET
+            )
+            if not has_cloudinary and not settings.s3_enabled:
                 logger.warning(
-                    "PERSISTENCE WARNING: Cloudinary credentials are not set in production. "
+                    "PERSISTENCE WARNING: External image storage (Cloudinary or S3) is not configured in production. "
                     "Local file uploads in /uploads/ will be lost when the container restarts."
                 )
 

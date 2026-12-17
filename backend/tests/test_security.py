@@ -885,6 +885,12 @@ def test_full_endpoint_security_matrix_and_attack_vectors():
                 spoof_codes.append(r_spoof.status_code)
             assert 429 in spoof_codes, "Left-most X-Forwarded-For spoofing bypassed rate limit!"
 
+            # Invalid S3 object keys must be rejected cleanly (no path traversal)
+            r_bad_s3 = await client.get("/api/media/s3/..etc..passwd")
+            assert r_bad_s3.status_code == 400
+            r_missing_s3 = await client.get(f"/api/media/s3/{uuid.uuid4()}.png")
+            assert r_missing_s3.status_code == 404
+
             # Cleanup Audit Editor
             assert (await client.delete(f"/api/auth/users/{ed_id}/", headers=auth_h)).status_code == 200
 

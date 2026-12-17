@@ -62,10 +62,24 @@ class Settings(BaseSettings):
     # Upload limits
     MAX_UPLOAD_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB
 
-    # Cloudinary Config (Required on ephemeral hosts like Render Free Tier)
+    # Cloudinary / S3-Compatible Object Storage Config (Required on ephemeral hosts like Render Free Tier)
     CLOUDINARY_CLOUD_NAME: Optional[str] = None
     CLOUDINARY_API_KEY: Optional[str] = None
     CLOUDINARY_API_SECRET: Optional[str] = None
+    AWS_ENDPOINT_URL_S3: Optional[str] = None
+    AWS_ACCESS_KEY_ID: Optional[str] = None
+    AWS_SECRET_ACCESS_KEY: Optional[str] = None
+    AWS_REGION: Optional[str] = "ap-southeast-1"
+    S3_BUCKET: Optional[str] = None
+
+    @property
+    def s3_enabled(self) -> bool:
+        return bool(
+            self.AWS_ENDPOINT_URL_S3
+            and self.AWS_ACCESS_KEY_ID
+            and self.AWS_SECRET_ACCESS_KEY
+            and self.S3_BUCKET
+        )
 
     # CORS Origins: strict explicit allowlist (comma-separated, JSON array, or list)
     FRONTEND_URL: Optional[str] = None

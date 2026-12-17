@@ -1,6 +1,10 @@
+import asyncio
 import io
 import os
+import re
 import uuid
+import boto3
+from botocore.config import Config as BotoConfig
 from fastapi import HTTPException, UploadFile, status
 import cloudinary
 import cloudinary.uploader
@@ -42,7 +46,32 @@ if settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.C
     logger.info("Cloudinary storage service initialized successfully.")
 else:
     CLOUDINARY_ENABLED = False
-    logger.info("Cloudinary credentials missing. Defaulting to local storage upload service.")
+
+SAFE_S3_KEY_RE = re.compile(r"^[0-9a-f-]{32,40}\.(jpg|jpeg|png|webp|gif)$", re.IGNORECASE)
+EXT_TO_MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+
+
+def _build_s3_client():
+    return boto3.client(
+        "s3",
+        endpoint_url=settings.AWS_ENDPOINT_URL_S3,
+        aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+        region_name=settings.AWS_REGION or "ap-southeast-1",
+        config=BotoConfig(s3={"addressing_style": "path"}),
+    )
+
+
+if settings.s3_enabled:
+    logger.info("S3-compatible object storage service initialized successfully.")
+elif not CLOUDINARY_ENABLED:
+    logger.info("External media credentials missing. Defaulting to local storage upload service.")
 
 
 class UploadService:
@@ -100,10 +129,33 @@ class UploadService:
             except Exception as e:
                 logger.error(f"Cloudinary upload failed: {str(e)}. Falling back to local storage.")
 
+        unique_name = f"{uuid.uuid4()}{ext}"
+
+        if settings.s3_enabled:
+            content_type = EXT_TO_MIME.get(ext, "application/octet-stream")
+            try:
+                def _put():
+                    client = _build_s3_client()
+                    client.put_object(
+                        Bucket=settings.S3_BUCKET,
+                        Key=unique_name,
+                        Body=content,
+                        ContentType=content_type,
+                    )
+
+                await asyncio.to_thread(_put)
+                logger.info(f"Validated image '{safe_filename}' uploaded to S3 storage as '{unique_name}'.")
+                base_url = (
+                    os.environ.get("RENDER_EXTERNAL_URL")
+                    or os.environ.get("BACKEND_PUBLIC_URL")
+                    or "http://localhost:8000"
+                ).rstrip("/")
+                return f"{base_url}/api/media/s3/{unique_name}"
+            except Exception as e:
+                logger.error(f"S3 upload failed: {str(e)}. Falling back to local storage.")
+
         upload_dir = os.path.join(os.getcwd(), "uploads")
         os.makedirs(upload_dir, exist_ok=True)
-
-        unique_name = f"{uuid.uuid4()}{ext}"
         dest_path = os.path.join(upload_dir, unique_name)
 
         try:
@@ -120,3 +172,34 @@ class UploadService:
         except Exception as err:
             logger.error(f"Failed to save upload locally: {str(err)}")
             raise err
+
+    @staticmethod
+    async def fetch_s3_object(object_key: str) -> tuple[bytes, str]:
+        cleaned = (object_key or "").strip()
+        if not SAFE_S3_KEY_RE.match(cleaned):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid media object key.",
+            )
+        if not settings.s3_enabled:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Object storage is not configured.",
+            )
+        ext = os.path.splitext(cleaned)[1].lower()
+        fallback_mime = EXT_TO_MIME.get(ext, "application/octet-stream")
+
+        def _get():
+            client = _build_s3_client()
+            resp = client.get_object(Bucket=settings.S3_BUCKET, Key=cleaned)
+            body = resp["Body"].read()
+            mime = resp.get("ContentType") or fallback_mime
+            return body, mime
+
+        try:
+            return await asyncio.to_thread(_get)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Media object not found.",
+            )
