@@ -32,20 +32,22 @@ const FallingText = ({
 
   useEffect(() => {
     if (!textRef.current) return;
+    const container = textRef.current;
     const words = text.split(' ');
+    const fragment = document.createDocumentFragment();
 
-    const newHTML = words
-      .map(word => {
-        const isHighlighted = highlightWords.some(hw => word.startsWith(hw));
-        return `<span
-          class="inline-block mx-[2px] select-none ${isHighlighted ? 'text-gold font-bold' : ''}"
-        >
-          ${word}
-        </span>`;
-      })
-      .join(' ');
+    words.forEach((word, index) => {
+      const isHighlighted = highlightWords.some(hw => word.startsWith(hw));
+      const span = document.createElement('span');
+      span.className = `inline-block mx-[2px] select-none ${isHighlighted ? 'text-gold font-bold' : ''}`;
+      span.textContent = word;
+      fragment.appendChild(span);
+      if (index < words.length - 1) {
+        fragment.appendChild(document.createTextNode(' '));
+      }
+    });
 
-    textRef.current.innerHTML = newHTML;
+    container.replaceChildren(fragment);
   }, [text, highlightWords]);
 
   useEffect(() => {

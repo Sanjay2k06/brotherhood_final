@@ -26,21 +26,27 @@ async def seed_db():
     
     async with AsyncSessionLocal() as db:
         try:
-            # Seed Admin
-            stmt_admin = select(User).filter(User.username == "admin")
+            # Seed Admin using environment-supplied password (never hardcoded)
+            seed_email = os.environ.get("ADMIN_SEED_EMAIL", "admin@brotherhoodschool.edu.in").strip().lower()
+            stmt_admin = select(User).filter(User.email == seed_email)
             res_admin = await db.execute(stmt_admin)
             admin_user = res_admin.scalar_one_or_none()
-            if not admin_user:
-                print("Creating default admin account (username: admin, password: admin123)...")
+            seed_pw = os.environ.get("ADMIN_SEED_PASSWORD", "").strip()
+            if not admin_user and seed_pw:
+                print(f"Creating initial Super Admin account ({seed_email}) from ADMIN_SEED_PASSWORD...")
                 admin_user = User(
-                    username="admin",
-                    email="admin@brotherhoodschool.edu.in",
-                    hashed_password=get_password_hash("admin123"),
-                    role="Super Admin"
+                    full_name=os.environ.get("ADMIN_SEED_NAME", "Super Admin"),
+                    username=os.environ.get("ADMIN_SEED_USERNAME", "admin"),
+                    email=seed_email,
+                    hashed_password=get_password_hash(seed_pw),
+                    role="Super Admin",
+                    token_version=0,
                 )
                 db.add(admin_user)
                 await db.commit()
                 print("Admin account created successfully!")
+            elif not admin_user:
+                print("Skipping admin creation: set ADMIN_SEED_PASSWORD env var to create initial admin.")
 
             # Seed Settings
             print("Creating website settings...")

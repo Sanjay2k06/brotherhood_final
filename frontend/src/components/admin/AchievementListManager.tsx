@@ -505,8 +505,11 @@ export function AchievementListManager({
                   {item.title}
                 </span>
                 <h4 className="font-display font-bold text-base text-primary leading-snug break-words">
-                  {isSports ? item.award || item.name || "Trophy Winner" : item.name}
+                  {isSports ? item.name || item.award || "Trophy Winner" : item.name}
                 </h4>
+                {isSports && item.award && (
+                  <p className="text-xs font-bold text-emerald-700 mt-0.5">{item.award}</p>
+                )}
                 {item.grade && (
                   <p className="text-xs font-semibold text-muted-foreground">{item.grade}</p>
                 )}
@@ -676,6 +679,7 @@ export function AchievementListManager({
                   {mode === "sports" && (
                     <>
                       <TableHead>Type</TableHead>
+                      <TableHead>Student Name</TableHead>
                       <TableHead>Championship / Title</TableHead>
                       <TableHead>Award / Trophy</TableHead>
                       <TableHead>Division / Details</TableHead>
@@ -767,9 +771,12 @@ export function AchievementListManager({
                               Sports Honor
                             </span>
                           </TableCell>
-                          <TableCell className="font-semibold">{item.title}</TableCell>
                           <TableCell className="font-bold text-foreground">
-                            {item.award || item.name || "Trophy Winner"}
+                            {item.name || "—"}
+                          </TableCell>
+                          <TableCell className="font-semibold">{item.title}</TableCell>
+                          <TableCell className="font-semibold text-emerald-700">
+                            {item.award || "Winner"}
                           </TableCell>
                           <TableCell className="text-muted-foreground text-xs max-w-xs truncate">
                             {item.reason || item.description || "Zonal Championship"}

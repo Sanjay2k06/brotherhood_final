@@ -4,6 +4,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.connection import get_db
 from app.core.dependencies import require_editor_or_above
+from app.core.rate_limit import rate_limit
 from app.contact.schemas import ContactMessageCreate, ContactMessageUpdate, ContactMessageOut
 from app.contact.services import ContactService
 from app.auth.models import User
@@ -42,7 +43,12 @@ async def get_message(
     service = ContactService(db)
     return await service.get_by_id(id)
 
-@router.post("/", response_model=ContactMessageOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=ContactMessageOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("public_contact", limit=10, window_seconds=60))],
+)
 async def submit_message(
     payload: ContactMessageCreate,
     db: AsyncSession = Depends(get_db)

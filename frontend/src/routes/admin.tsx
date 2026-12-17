@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import heroImageStatic from "../images/aboutimage4.jpeg";
 import heroImage2 from "../images/aboutimage2.jpg";
@@ -16,14 +17,12 @@ import {
   Lock, User, Mail, Calendar, Upload, Plus, Edit, Trash2, Check, X, 
   Sparkles, Award, Users, Image as ImageIcon, Bell, MessageSquare, Briefcase, FileText, LayoutDashboard, LogOut, Trophy, Megaphone,
   Shirt, Flag, UserCheck, Home, BookOpen, GraduationCap, Search, Filter,
-  Folder, FolderOpen, FolderPlus, ArrowLeft, ChevronRight, Star, Clock
+  Folder, FolderOpen, FolderPlus, ArrowLeft, ChevronRight, Star, Clock, ShieldCheck
 } from "lucide-react";
 import { toast } from "sonner";
-import FlowingMenu from "@/components/FlowingMenu";
 import SpotlightCard from "@/components/SpotlightCard";
-import ProfileCard from "@/components/ProfileCard";
-import BlurText from "@/components/BlurText";
-import ModelViewer from "@/components/ModelViewer";
+
+const ModelViewer = lazy(() => import("@/components/ModelViewer"));
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -35,19 +34,32 @@ export const Route = createFileRoute("/admin")({
 });
 
 interface UserProfile {
-  id: number;
-  username: string;
+  id: string;
+  name: string;
   email: string;
   role: string;
 }
 
 import { API_BASE, BACKEND_URL } from "@/config";
-import { getMergedGalleryFolders, toFolderId, DEFAULT_GALLERY_FOLDERS, resolveGalleryImageSrc } from "@/lib/galleryData";
+import {
+  buildGalleryTree,
+  extractGalleryConfigFromPages,
+  getFolderCoverSrc,
+  GALLERY_CONFIG_PAGE_SLUG,
+  FOLDER_PATH_SEP,
+  splitFolderPath,
+  normalizeFolderPath,
+  getFolderLeafName,
+  getMergedGalleryFolders,
+  toFolderId,
+  DEFAULT_GALLERY_FOLDERS,
+  resolveGalleryImageSrc,
+} from "@/lib/galleryData";
 import { getMergedStudentLeaders, StudentLeaderItem, saveLocalLeaderOverride, getLocalLeaderOverrides, inferWing } from "@/lib/studentLeadersData";
 import { getMergedUniforms, SchoolUniformItem, saveLocalUniformOverride, getLocalUniformOverrides } from "@/lib/uniformsData";
-import { getMergedHouses, SchoolHouseItem, saveLocalHouseOverride, getLocalHouseOverrides } from "@/lib/housesData";
-import { getMergedTeachers, TeacherItem, saveLocalTeacherOverride, getLocalTeacherOverrides } from "@/lib/teachersData";
-import { getMergedEvents, SchoolEventItem, saveLocalEventOverride, getLocalEventOverrides } from "@/lib/eventsData";
+import { getMergedHouses, SchoolHouseItem, saveLocalHouseOverride, getLocalHouseOverrides, getClassOptionsForWing, normalizeClassForWing } from "@/lib/housesData";
+import { getMergedTeachers, TeacherItem, saveLocalTeacherOverride, getLocalTeacherOverrides, TEACHER_DEPARTMENTS, normalizeDepartmentValue, getDepartmentDisplayLabel } from "@/lib/teachersData";
+import { getMergedEvents, getCombinedLatestNews, SchoolEventItem, saveLocalEventOverride, getLocalEventOverrides } from "@/lib/eventsData";
 import { getMergedAchievements, AchievementItem, AchievementType, saveLocalAchievementOverride, getLocalAchievementOverrides, getCategoryOfAchievement, insertAndReindexCategory, moveItemInCategory, buildAchievementApiPayload, buildReorderRequestItems } from "@/lib/achievementsData";
 import { AchievementListManager, PositionOrderField } from "@/components/admin/AchievementListManager";
 
@@ -68,23 +80,36 @@ const generateUUID = (): string => {
 };
 
 function AdminPage() {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(false);
   
-  // Login credentials state
-  const [username, setUsername] = useState("");
+  // Login credentials state (email + password)
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [gatekeeperMode, setGatekeeperMode] = useState<"login" | "register">("login");
+  const [gatekeeperError, setGatekeeperError] = useState<string | null>(null);
+  const [gatekeeperRegisterForm, setGatekeeperRegisterForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+  });
 
   // CRUD Data States - Initialized with full default and local fallback data
   const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [latestNewsItems, setLatestNewsItems] = useState<any[]>([]);
+  const [apiEvents, setApiEvents] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>(() => getMergedEvents([]));
+  const [apiTeachers, setApiTeachers] = useState<any[]>([]);
   const [teachers, setTeachers] = useState<any[]>(() => getMergedTeachers([]));
   const [apiAchievements, setApiAchievements] = useState<any[]>([]);
   const [bestStudents, setBestStudents] = useState<AchievementItem[]>(() => getMergedAchievements([]).all);
   const [galleryImages, setGalleryImages] = useState<any[]>([]);
   const [uniforms, setUniforms] = useState<any[]>(() => getMergedUniforms([]));
+  const [apiHouses, setApiHouses] = useState<any[]>([]);
   const [houses, setHouses] = useState<any[]>(() => getMergedHouses([]));
+  const [apiLeaders, setApiLeaders] = useState<any[]>([]);
   const [leaders, setLeaders] = useState<any[]>(() => getMergedStudentLeaders([]));
   
   // Submission View States
@@ -120,14 +145,17 @@ function AdminPage() {
   const [announcementForm, setAnnouncementForm] = useState({
     title: "", message: "", priority: "Medium", status: "Active"
   });
+  const [latestNewsForm, setLatestNewsForm] = useState({
+    title: "", summary: "", category: "School News", news_date: new Date().toISOString().slice(0, 10), image: "", status: "Published"
+  });
   const [eventForm, setEventForm] = useState({
     title: "", description: "", cover_image: "", event_date: "", event_time: "08:45 AM - 03:30 PM", venue: "School Campus", category: "Celebration", status: "Published"
   });
   const [teacherForm, setTeacherForm] = useState({
-    name: "", designation: "", subject: "English", qualification: "", experience: "", description: "", image: ""
+    name: "", designation: "", subject: "Mathematics", qualification: "", experience: "", description: "", image: ""
   });
   const [studentForm, setStudentForm] = useState({
-    title: "", name: "", grade: "", reason: "", image: "", sort_order: 1
+    title: "", name: "", award: "", grade: "", reason: "", image: "", sort_order: 1
   });
   const [galleryForm, setGalleryForm] = useState({
     title: "", description: "", category: "Christmas Celebration", image: ""
@@ -158,7 +186,10 @@ function AdminPage() {
     }
   });
   const [newFolderForm, setNewFolderForm] = useState({
+    mode: "standalone" as "standalone" | "parent_with_subfolders" | "subfolder",
+    parentPath: "",
     name: "",
+    subfoldersText: "",
     description: "",
     date: "",
     photoTitle: "",
@@ -226,12 +257,27 @@ function AdminPage() {
   const [eventCategoryFilter, setEventCategoryFilter] = useState<string>("All");
   const [eventSearch, setEventSearch] = useState<string>("");
 
-  // Check auth and pre-fetch gallery on mount
+  // Account Security & Admin Access states
+  const [pwForm, setPwForm] = useState({ current_password: "", new_password: "", confirm_password: "" });
+  const [staffUsers, setStaffUsers] = useState<any[]>([]);
+  const [alertConfig, setAlertConfig] = useState<{ login_alert_email?: string; delivery_configured?: boolean; provider?: string } | null>(null);
+  const [newStaffForm, setNewStaffForm] = useState({ name: "", email: "", password: "", role: "Super Admin" });
+  const [bootstrapRequired, setBootstrapRequired] = useState(false);
+  const [securityBusy, setSecurityBusy] = useState(false);
+
+  // Check auth and pre-fetch gallery on mount (use sessionStorage, clear legacy localStorage tokens)
   useEffect(() => {
-    const savedToken = localStorage.getItem("admin_token");
+    localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_refresh");
+    const savedToken = sessionStorage.getItem("admin_token");
     if (savedToken) {
       setToken(savedToken);
       fetchUserProfile(savedToken);
+    } else {
+      fetch(`${API_BASE}/auth/bootstrap-status/`)
+        .then((res) => (res.ok ? res.json() : { bootstrap_required: false }))
+        .then((d) => setBootstrapRequired(Boolean(d?.bootstrap_required)))
+        .catch(() => setBootstrapRequired(false));
     }
     // Pre-fetch gallery images
     fetch(`${API_BASE}/gallery-images/`)
@@ -249,58 +295,285 @@ function AdminPage() {
     }
   }, [token]);
 
+  useEffect(() => {
+    if (token && userProfile?.role === "Super Admin") {
+      fetchStaffUsers();
+      fetchAlertConfig();
+    }
+  }, [token, userProfile?.role]);
+
+  const clearClientSession = () => {
+    sessionStorage.removeItem("admin_token");
+    sessionStorage.removeItem("admin_refresh");
+    localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_refresh");
+    setToken(null);
+    setUserProfile(null);
+    setStaffUsers([]);
+  };
+
+  const refreshSession = async (): Promise<string | null> => {
+    const refreshTok = sessionStorage.getItem("admin_refresh");
+    if (!refreshTok) return null;
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh: refreshTok }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      sessionStorage.setItem("admin_token", data.access);
+      sessionStorage.setItem("admin_refresh", data.refresh);
+      setToken(data.access);
+      return data.access;
+    } catch {
+      return null;
+    }
+  };
+
   const fetchUserProfile = async (authToken: string) => {
     try {
-      const res = await fetch(`${API_BASE}/auth/profile/`, {
+      let res = await fetch(`${API_BASE}/auth/profile/`, {
         headers: { "Authorization": `Bearer ${authToken}` }
       });
+      if (res.status === 401) {
+        const renewed = await refreshSession();
+        if (renewed) {
+          res = await fetch(`${API_BASE}/auth/profile/`, {
+            headers: { "Authorization": `Bearer ${renewed}` }
+          });
+        }
+      }
       if (res.ok) {
         const data = await res.json();
         setUserProfile(data);
       } else {
-        // Token expired
-        handleLogout();
+        clearClientSession();
       }
     } catch (err) {
       console.error(err);
-      handleLogout();
+      clearClientSession();
     }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setGatekeeperError(null);
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/auth/token/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password })
       });
       
       if (res.ok) {
         const data = await res.json();
-        localStorage.setItem("admin_token", data.access);
-        localStorage.setItem("admin_refresh", data.refresh);
+        sessionStorage.setItem("admin_token", data.access);
+        sessionStorage.setItem("admin_refresh", data.refresh);
+        setPassword("");
         setToken(data.access);
         fetchUserProfile(data.access);
         toast.success("Welcome back, Administrator!");
+      } else if (res.status === 429) {
+        const msg = "Too many login attempts. Please wait a minute before trying again.";
+        setGatekeeperError(msg);
+        toast.error(msg);
       } else {
-        toast.error("Invalid admin credentials. Please try again.");
+        const msg = "Invalid email or password. Please try again.";
+        setGatekeeperError(msg);
+        toast.error(msg);
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to connect to backend server.");
+      const msg = "Failed to connect to backend server.";
+      setGatekeeperError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_token");
-    localStorage.removeItem("admin_refresh");
-    setToken(null);
-    setUserProfile(null);
-    toast.info("Logged out successfully.");
+  const handleGatekeeperRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGatekeeperError(null);
+    setLoading(true);
+    try {
+      const payload = {
+        name: gatekeeperRegisterForm.name.trim(),
+        email: gatekeeperRegisterForm.email.trim().toLowerCase(),
+        password: gatekeeperRegisterForm.password,
+      };
+
+      const res = await fetch(`${API_BASE}/auth/register-admin/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        sessionStorage.setItem("admin_token", body.access);
+        sessionStorage.setItem("admin_refresh", body.refresh);
+        setGatekeeperRegisterForm({
+          name: "",
+          email: "",
+          password: "",
+        });
+        setToken(body.access);
+        fetchUserProfile(body.access);
+        toast.success("New admin saved to database and signed in!");
+      } else if (res.status === 429) {
+        const msg = "Too many registration attempts. Please wait a few minutes.";
+        setGatekeeperError(msg);
+        toast.error(msg);
+      } else {
+        const rawMsg = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
+        const cleanMsg = typeof rawMsg === "string" ? rawMsg.replace(/^Value error,\s*/i, "") : "Could not add admin access.";
+        setGatekeeperError(cleanMsg);
+        toast.error(cleanMsg);
+      }
+    } catch (err) {
+      console.error(err);
+      const msg = "Failed to connect to backend server.";
+      setGatekeeperError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    const activeToken = token || sessionStorage.getItem("admin_token");
+    if (activeToken) {
+      try {
+        await fetch(`${API_BASE}/auth/logout/`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${activeToken}` }
+        });
+      } catch {
+        // Best-effort server revocation
+      }
+    }
+    clearClientSession();
+    toast.info("Logged out and session revoked.");
+  };
+
+  const fetchStaffUsers = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/users/`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setStaffUsers(await res.json());
+      }
+    } catch {
+      // Ignore if unauthorized
+    }
+  };
+
+  const fetchAlertConfig = async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/alert-config/`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setAlertConfig(await res.json());
+      }
+    } catch {
+      // Ignore if unauthorized
+    }
+  };
+
+  const openSecurityDialog = () => {
+    setActiveDialog("security");
+    fetchStaffUsers();
+    fetchAlertConfig();
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwForm.new_password !== pwForm.confirm_password) {
+      toast.error("New password and confirmation do not match.");
+      return;
+    }
+    setSecurityBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/change-password/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          current_password: pwForm.current_password,
+          new_password: pwForm.new_password,
+        })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPwForm({ current_password: "", new_password: "", confirm_password: "" });
+        setActiveDialog(null);
+        clearClientSession();
+        toast.success("Password updated! Please sign in with your new password.");
+      } else {
+        const msg = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
+        toast.error(msg || "Failed to update password.");
+      }
+    } catch {
+      toast.error("Network error updating password.");
+    } finally {
+      setSecurityBusy(false);
+    }
+  };
+
+  const handleCreateStaffUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSecurityBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/users/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(newStaffForm)
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(`Admin access granted to ${body.name} (${body.email}).`);
+        setNewStaffForm({ name: "", email: "", password: "", role: "Super Admin" });
+        fetchStaffUsers();
+      } else {
+        const msg = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
+        toast.error(msg || "Failed to add admin access.");
+      }
+    } catch {
+      toast.error("Network error creating staff user.");
+    } finally {
+      setSecurityBusy(false);
+    }
+  };
+
+  const handleDeleteStaffUser = async (userId: string, uname: string) => {
+    if (!confirm(`Deactivate staff account "${uname}"?`)) return;
+    try {
+      const res = await fetch(`${API_BASE}/auth/users/${userId}/`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.ok) {
+        toast.success(`Account "${uname}" deactivated.`);
+        fetchStaffUsers();
+      } else {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body.detail || "Unable to remove staff user.");
+      }
+    } catch {
+      toast.error("Network error removing staff user.");
+    }
   };
 
   // Generic Data Fetcher
@@ -316,12 +589,25 @@ function AdminPage() {
         setAnnouncements(d.results || d);
       }
 
+      // Latest News
+      try {
+        const newsRes = await fetch(`${API_BASE}/latest-news/`, { headers });
+        if (newsRes.ok) {
+          const d = await newsRes.json();
+          setLatestNewsItems(d.results || d || []);
+        }
+      } catch {
+        setLatestNewsItems([]);
+      }
+
       // Events
       try {
         const evRes = await fetch(`${API_BASE}/events/`, { headers });
         if (evRes.ok) {
           const d = await evRes.json();
-          setEvents(getMergedEvents(d.results || d));
+          const list = d.results || d || [];
+          setApiEvents(list);
+          setEvents(getMergedEvents(list));
         } else {
           setEvents(getMergedEvents([]));
         }
@@ -334,7 +620,9 @@ function AdminPage() {
         const teachRes = await fetch(`${API_BASE}/teachers/`, { headers });
         if (teachRes.ok) {
           const d = await teachRes.json();
-          setTeachers(getMergedTeachers(d.results || d));
+          const list = d.results || d || [];
+          setApiTeachers(list);
+          setTeachers(getMergedTeachers(list));
         } else {
           setTeachers(getMergedTeachers([]));
         }
@@ -377,7 +665,9 @@ function AdminPage() {
         const houseRes = await fetch(`${API_BASE}/student-houses/`, { headers });
         if (houseRes.ok) {
           const d = await houseRes.json();
-          setHouses(getMergedHouses(d.results || d));
+          const list = d.results || d || [];
+          setApiHouses(list);
+          setHouses(getMergedHouses(list));
         } else {
           setHouses(getMergedHouses([]));
         }
@@ -390,7 +680,9 @@ function AdminPage() {
         const leaderRes = await fetch(`${API_BASE}/student-leaders/`, { headers });
         if (leaderRes.ok) {
           const d = await leaderRes.json();
-          setLeaders(getMergedStudentLeaders(d.results || d));
+          const list = d.results || d || [];
+          setApiLeaders(list);
+          setLeaders(getMergedStudentLeaders(list));
         } else {
           setLeaders(getMergedStudentLeaders([]));
         }
@@ -440,11 +732,33 @@ function AdminPage() {
         }
       }
 
-      // Fetch dynamic CMS pages
+      // Fetch dynamic CMS pages & sync gallery folder structure across browsers
       const pagesRes = await fetch(`${API_BASE}/pages/`, { headers });
       if (pagesRes.ok) {
         const d = await pagesRes.json();
         setCmsPages(d);
+        const cfg = extractGalleryConfigFromPages(d);
+        if (Object.keys(cfg.customFolderMeta).length > 0) {
+          setCustomFolderMeta((prev) => {
+            const merged = { ...cfg.customFolderMeta, ...prev };
+            try { localStorage.setItem("brotherhood_custom_folders", JSON.stringify(merged)); } catch {}
+            return merged;
+          });
+        }
+        if (cfg.deletedFolderIds.length > 0) {
+          setDeletedFolderIds((prev) => {
+            const merged = Array.from(new Set([...cfg.deletedFolderIds, ...prev]));
+            try { localStorage.setItem("brotherhood_deleted_folders", JSON.stringify(merged)); } catch {}
+            return merged;
+          });
+        }
+        if (cfg.deletedPhotoIds.length > 0) {
+          setDeletedPhotoIds((prev) => {
+            const merged = Array.from(new Set([...cfg.deletedPhotoIds, ...prev]));
+            try { localStorage.setItem("brotherhood_deleted_photos", JSON.stringify(merged)); } catch {}
+            return merged;
+          });
+        }
       }
 
     } catch (err) {
@@ -495,6 +809,7 @@ function AdminPage() {
   // Helper to update specific form with image
   const setFormImageUrl = (targetForm: string, url: string) => {
     if (targetForm === "event") setEventForm(prev => ({ ...prev, cover_image: url }));
+    if (targetForm === "latest-news") setLatestNewsForm(prev => ({ ...prev, image: url }));
     if (targetForm === "teacher") setTeacherForm(prev => ({ ...prev, image: url }));
     if (targetForm === "student") setStudentForm(prev => ({ ...prev, image: url }));
     if (targetForm === "board_topper") setBoardTopperForm(prev => ({ ...prev, image: url }));
@@ -567,6 +882,11 @@ function AdminPage() {
         return aId !== idStr && (!nameStr || aName !== nameStr);
       });
       saveLocalLeaderOverride({ deleted: nextDeleted, added: nextAdded });
+      setApiLeaders(prev => prev.filter(item => {
+        const mId = String(item.id || "").toLowerCase().trim();
+        const mName = (item.name || "").toLowerCase().trim();
+        return mId !== idStr && (!nameStr || mName !== nameStr);
+      }));
       setLeaders(prev => prev.filter(item => {
         const mId = String(item.id || "").toLowerCase().trim();
         const mName = (item.name || "").toLowerCase().trim();
@@ -595,6 +915,11 @@ function AdminPage() {
         return aId !== idStr && (!nameStr || aName !== nameStr);
       });
       saveLocalHouseOverride({ deleted: nextDeleted, added: nextAdded });
+      setApiHouses(prev => prev.filter(item => {
+        const mId = String(item.id || "").toLowerCase().trim();
+        const mName = (item.name || "").toLowerCase().trim();
+        return mId !== idStr && (!nameStr || mName !== nameStr);
+      }));
       setHouses(prev => prev.filter(item => {
         const mId = String(item.id || "").toLowerCase().trim();
         const mName = (item.name || "").toLowerCase().trim();
@@ -609,6 +934,11 @@ function AdminPage() {
         return aId !== idStr && (!nameStr || aName !== nameStr);
       });
       saveLocalTeacherOverride({ deleted: nextDeleted, added: nextAdded });
+      setApiTeachers(prev => prev.filter(item => {
+        const mId = String(item.id || "").toLowerCase().trim();
+        const mName = (item.name || "").toLowerCase().trim();
+        return mId !== idStr && (!nameStr || mName !== nameStr);
+      }));
       setTeachers(prev => prev.filter(item => {
         const mId = String(item.id || "").toLowerCase().trim();
         const mName = (item.name || "").toLowerCase().trim();
@@ -623,6 +953,11 @@ function AdminPage() {
         return aId !== idStr && (!nameStr || aTitle !== nameStr);
       });
       saveLocalEventOverride({ deleted: nextDeleted, added: nextAdded });
+      setApiEvents(prev => prev.filter(item => {
+        const mId = String(item.id || "").toLowerCase().trim();
+        const mTitle = (item.title || "").toLowerCase().trim();
+        return mId !== idStr && (!nameStr || mTitle !== nameStr);
+      }));
       setEvents(prev => prev.filter(item => {
         const mId = String(item.id || "").toLowerCase().trim();
         const mTitle = (item.title || "").toLowerCase().trim();
@@ -635,14 +970,13 @@ function AdminPage() {
       const nextDeleted = Array.from(new Set([
         ...curr.deleted,
         String(id),
-        ...(targetItem?.external_id ? [String(targetItem.external_id), extStr] : []),
-        ...(itemTitleOrName ? [itemTitleOrName, nameStr] : [])
-      ]));
+        idStr,
+        ...(targetItem?.external_id ? [String(targetItem.external_id), extStr] : [])
+      ])).filter(Boolean);
       const nextAdded = curr.added.filter(a => {
         const aId = String(a.id || "").toLowerCase().trim();
         const aExt = String(a.external_id || "").toLowerCase().trim();
-        const aName = (a.name || a.title || "").toLowerCase().trim();
-        return aId !== idStr && (!extStr || aExt !== extStr) && (!nameStr || aName !== nameStr);
+        return aId !== idStr && (!extStr || aExt !== extStr);
       });
       const nextOrder = { ...(curr.order || {}) };
       delete nextOrder[idStr];
@@ -663,6 +997,9 @@ function AdminPage() {
       setGalleryImages(prev => prev.filter(g => String(g.id) !== idStr && (!nameStr || (g.title || "").toLowerCase().trim() !== nameStr)));
     } else if (endpoint === "announcements") {
       setAnnouncements(prev => prev.filter(a => String(a.id) !== idStr));
+    } else if (endpoint === "latest-news") {
+      setLatestNewsItems(prev => prev.filter(n => String(n.id) !== idStr));
+      queryClient.invalidateQueries({ queryKey: ["latest-news"] });
     } else if (endpoint === "admission-queries") {
       setAdmissions(prev => prev.filter(a => String(a.id) !== idStr));
     } else if (endpoint === "contact-messages") {
@@ -791,6 +1128,7 @@ function AdminPage() {
         setAdmissionForm({ student_name: "", parent_name: "", phone: "", email: "", class_applied: "Class I", message: "", status: "New" });
         setEditItem(null);
         setActiveDialog(null);
+        queryClient.invalidateQueries({ queryKey: ["latest-news"] });
         fetchAllData();
       } else {
         toast.error("Failed to save admission inquiry.");
@@ -821,6 +1159,7 @@ function AdminPage() {
         setContactForm({ name: "", email: "", phone: "", subject: "", message: "", status: "Pending" });
         setEditItem(null);
         setActiveDialog(null);
+        queryClient.invalidateQueries({ queryKey: ["latest-news"] });
         fetchAllData();
       } else {
         toast.error("Failed to save contact message.");
@@ -851,6 +1190,7 @@ function AdminPage() {
         setJobForm({ name: "", email: "", phone: "", vacancy: vacancies[0]?.id || "", cover_letter: "", resume: "" });
         setEditItem(null);
         setActiveDialog(null);
+        queryClient.invalidateQueries({ queryKey: ["latest-news"] });
         fetchAllData();
       } else {
         toast.error("Failed to save job application.");
@@ -936,13 +1276,67 @@ function AdminPage() {
         body: JSON.stringify(announcementForm)
       });
       if (res.ok) {
+        const saved = await res.json().catch(() => null);
+        if (saved) {
+          setAnnouncements(prev => {
+            if (isEdit) return prev.map(a => String(a.id) === String(editItem.id) ? saved : a);
+            const nextPrev = announcementForm.status === "Active"
+              ? prev.map(a => ({ ...a, status: "Inactive" }))
+              : prev;
+            return [saved, ...nextPrev];
+          });
+        }
         toast.success(isEdit ? "Announcement updated!" : "Announcement created!");
         setAnnouncementForm({ title: "", message: "", priority: "Medium", status: "Active" });
         setEditItem(null);
         setActiveDialog(null);
+        queryClient.invalidateQueries({ queryKey: ["latest-news"] });
         fetchAllData();
       } else {
         toast.error("Failed to save announcement.");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Network error.");
+    }
+  };
+
+  const handleLatestNewsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const isEdit = !!editItem;
+    const url = isEdit ? `${API_BASE}/latest-news/${editItem.id}/` : `${API_BASE}/latest-news/`;
+    const method = isEdit ? "PUT" : "POST";
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(latestNewsForm)
+      });
+      if (res.ok) {
+        const saved = await res.json().catch(() => null);
+        if (saved) {
+          setLatestNewsItems(prev => isEdit ? prev.map(n => String(n.id) === String(editItem.id) ? saved : n) : [saved, ...prev]);
+        }
+        toast.success(isEdit ? "Latest news updated!" : "Latest news published!");
+        setLatestNewsForm({
+          title: "",
+          summary: "",
+          category: "School News",
+          news_date: new Date().toISOString().slice(0, 10),
+          image: "",
+          status: "Published"
+        });
+        setEditItem(null);
+        setActiveDialog(null);
+        queryClient.invalidateQueries({ queryKey: ["latest-news"] });
+        fetchAllData();
+      } else {
+        const errBody = await res.json().catch(() => ({}));
+        toast.error(errBody.detail || "Failed to save latest news.");
       }
     } catch (err) {
       console.error(err);
@@ -984,9 +1378,10 @@ function AdminPage() {
       saveLocalEventOverride({ added: [...curr.added, eventPayload] });
     }
 
+    let nextApiEvents = apiEvents;
     try {
       if (token) {
-        await fetch(url, {
+        const res = await fetch(url, {
           method,
           headers: {
             "Content-Type": "application/json",
@@ -994,6 +1389,15 @@ function AdminPage() {
           },
           body: JSON.stringify(eventPayload)
         });
+        if (res.ok) {
+          const saved = await res.json().catch(() => null);
+          if (saved) {
+            nextApiEvents = canUsePut
+              ? apiEvents.map(ev => String(ev.id) === String(editItem.id) ? saved : ev)
+              : [saved, ...apiEvents];
+            setApiEvents(nextApiEvents);
+          }
+        }
       }
     } catch (err) {
       console.warn("Backend event sync failed:", err);
@@ -1003,7 +1407,7 @@ function AdminPage() {
     setEventForm({ title: "", description: "", cover_image: "", event_date: "", event_time: "08:45 AM - 03:30 PM", venue: "School Campus", category: "Celebration", status: "Published" });
     setEditItem(null);
     setActiveDialog(null);
-    setEvents(getMergedEvents([]));
+    setEvents(getMergedEvents(nextApiEvents));
   };
 
   const handleTeacherSubmit = async (e: React.FormEvent) => {
@@ -1013,15 +1417,17 @@ function AdminPage() {
     const url = canUsePut ? `${API_BASE}/teachers/${editItem.id}/` : `${API_BASE}/teachers/`;
     const method = canUsePut ? "PUT" : "POST";
 
+    const normalizedSubject = normalizeDepartmentValue(teacherForm.subject);
     const curr = getLocalTeacherOverrides();
+    const clientTempId = isEdit ? editItem.id : generateUUID();
     const teacherPayload: TeacherItem = {
-      id: isEdit ? editItem.id : generateUUID(),
-      name: teacherForm.name,
-      designation: teacherForm.designation,
-      subject: teacherForm.subject,
-      qualification: teacherForm.qualification,
-      experience: teacherForm.experience,
-      description: teacherForm.description,
+      id: clientTempId,
+      name: teacherForm.name.trim(),
+      designation: teacherForm.designation.trim(),
+      subject: normalizedSubject,
+      qualification: teacherForm.qualification.trim(),
+      experience: teacherForm.experience.trim(),
+      description: teacherForm.description.trim(),
       image: teacherForm.image
     };
 
@@ -1039,9 +1445,17 @@ function AdminPage() {
       saveLocalTeacherOverride({ added: [...curr.added, teacherPayload] });
     }
 
+    // Update Admin list immediately so added/edited teacher shows right away with zero refresh
+    setTeachers(getMergedTeachers(apiTeachers));
+    if (teacherDeptFilter !== "All" && teacherDeptFilter.toLowerCase() !== normalizedSubject.toLowerCase()) {
+      setTeacherDeptFilter("All");
+    }
+    setTeacherSearch("");
+
+    let nextApiTeachers = apiTeachers;
     try {
       if (token) {
-        await fetch(url, {
+        const res = await fetch(url, {
           method,
           headers: {
             "Content-Type": "application/json",
@@ -1049,16 +1463,31 @@ function AdminPage() {
           },
           body: JSON.stringify(teacherPayload)
         });
+        if (res.ok) {
+          const saved = await res.json().catch(() => null);
+          if (saved && saved.id) {
+            // Sync local override ID to real backend UUID so immediate edits/deletes work cleanly
+            const latestOverrides = getLocalTeacherOverrides();
+            const replacedAdded = latestOverrides.added.map(a =>
+              String(a.id) === String(clientTempId) ? { ...a, id: saved.id } : a
+            );
+            saveLocalTeacherOverride({ added: replacedAdded });
+            nextApiTeachers = canUsePut
+              ? apiTeachers.map(t => String(t.id) === String(editItem.id) ? saved : t)
+              : [saved, ...apiTeachers];
+            setApiTeachers(nextApiTeachers);
+            setTeachers(getMergedTeachers(nextApiTeachers));
+          }
+        }
       }
     } catch (err) {
       console.warn("Backend teacher sync failed:", err);
     }
 
     toast.success(isEdit ? "Teacher profile updated!" : "Teacher profile created!");
-    setTeacherForm({ name: "", designation: "", subject: "English", qualification: "", experience: "", description: "", image: "" });
+    setTeacherForm({ name: "", designation: "", subject: "Mathematics", qualification: "", experience: "", description: "", image: "" });
     setEditItem(null);
     setActiveDialog(null);
-    setTeachers(getMergedTeachers([]));
   };
 
   const syncLocalOrderForCategory = (
@@ -1173,6 +1602,35 @@ function AdminPage() {
     await syncReorderToBackend(nextOrdered);
   };
 
+  const syncSavedAchievementToState = async (
+    saved: any,
+    tempId: string | number,
+    nextOrdered: AchievementItem[]
+  ) => {
+    const currAfterSave = getLocalAchievementOverrides();
+    const savedIdStr = String(saved.id || "").toLowerCase().trim();
+    const tempIdStr = String(tempId || "").toLowerCase().trim();
+    const nextAdded = currAfterSave.added.filter((a) => {
+      const aId = String(a.id || "").toLowerCase().trim();
+      return aId !== tempIdStr && aId !== savedIdStr;
+    });
+    saveLocalAchievementOverride({ added: nextAdded });
+
+    const nextApi = [
+      ...apiAchievements.filter((a) => String(a.id || "").toLowerCase().trim() !== savedIdStr),
+      saved,
+    ];
+    setApiAchievements(nextApi);
+    setBestStudents(getMergedAchievements(nextApi).all);
+
+    const syncedList = nextOrdered.map((entry) =>
+      String(entry.id) === String(tempId)
+        ? { ...entry, id: saved.id, external_id: saved.external_id || entry.external_id }
+        : entry
+    );
+    await syncReorderToBackend(syncedList);
+  };
+
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const isEdit = !!editItem;
@@ -1190,9 +1648,9 @@ function AdminPage() {
       id: isEdit ? editItem.id : generateUUID(),
       external_id: isEdit ? editItem.external_id : undefined,
       type: achievementCategory,
-      name: studentForm.name,
-      award: achievementCategory === "sports" ? studentForm.name : undefined,
-      grade: studentForm.grade,
+      name: studentForm.name.trim(),
+      award: achievementCategory === "sports" ? studentForm.award.trim() : undefined,
+      grade: achievementCategory === "sports" ? (studentForm.grade || "Sports & Athletics") : studentForm.grade,
       title: studentForm.title,
       reason: studentForm.reason,
       description: studentForm.reason,
@@ -1219,7 +1677,7 @@ function AdminPage() {
     }
 
     toast.success(isEdit ? "Student record saved!" : `Student record added at position #${desiredPos}!`);
-    setStudentForm({ title: "", name: "", grade: "", reason: "", image: "", sort_order: 1 });
+    setStudentForm({ title: "", name: "", award: "", grade: "", reason: "", image: "", sort_order: 1 });
     setEditItem(null);
     setActiveDialog(null);
     setBestStudents(getMergedAchievements(apiAchievements).all);
@@ -1236,12 +1694,9 @@ function AdminPage() {
         });
         if (res.ok) {
           const saved = await res.json();
-          const syncedList = nextOrdered.map((entry) =>
-            String(entry.id) === String(itemData.id)
-              ? { ...entry, id: saved.id, external_id: saved.external_id || entry.external_id }
-              : entry
-          );
-          await syncReorderToBackend(syncedList);
+          await syncSavedAchievementToState(saved, itemData.id, nextOrdered);
+        } else {
+          toast.error("Saved locally, but backend rejected the achievement update.");
         }
       }
     } catch (err) {
@@ -1249,16 +1704,64 @@ function AdminPage() {
     }
   };
 
+  const syncGalleryConfigToBackend = async (
+    nextMeta: Record<string, any>,
+    nextDeletedFolders: string[],
+    nextDeletedPhotos: string[]
+  ) => {
+    if (!token) return;
+    try {
+      const existingCfgPage = cmsPages.find((p) => p?.slug === GALLERY_CONFIG_PAGE_SLUG);
+      const payload = {
+        title: "Gallery Folders Config",
+        slug: GALLERY_CONFIG_PAGE_SLUG,
+        status: "Draft",
+        content_blocks: {
+          customFolderMeta: nextMeta,
+          deletedFolderIds: nextDeletedFolders,
+          deletedPhotoIds: nextDeletedPhotos,
+        },
+      };
+      const url = existingCfgPage?.id
+        ? `${API_BASE}/pages/${existingCfgPage.id}/`
+        : `${API_BASE}/pages/`;
+      const method = existingCfgPage?.id ? "PUT" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const savedPage = await res.json().catch(() => null);
+        if (savedPage) {
+          setCmsPages((prev) => [
+            ...prev.filter((p) => p?.slug !== GALLERY_CONFIG_PAGE_SLUG),
+            savedPage,
+          ]);
+        }
+      }
+    } catch (err) {
+      console.warn("Gallery folder config backend sync failed:", err);
+    }
+  };
+
   const handleGallerySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const isEdit = !!editItem;
-    const url = isEdit ? `${API_BASE}/gallery-images/${editItem.id}/` : `${API_BASE}/gallery-images/`;
-    const method = isEdit ? "PUT" : "POST";
+    const canUsePut = isEdit && isValidUUID(editItem?.id);
+    const url = canUsePut ? `${API_BASE}/gallery-images/${editItem.id}/` : `${API_BASE}/gallery-images/`;
+    const method = canUsePut ? "PUT" : "POST";
 
     if (!galleryForm.image) {
       toast.error("Please upload or provide an image file.");
       return;
     }
+
+    const normalizedCategory = normalizeFolderPath(galleryForm.category || selectedGalleryFolder || "Christmas Celebration");
+    const submitPayload = { ...galleryForm, category: normalizedCategory };
 
     try {
       const res = await fetch(url, {
@@ -1267,13 +1770,14 @@ function AdminPage() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`
         },
-        body: JSON.stringify(galleryForm)
+        body: JSON.stringify(submitPayload)
       });
       if (res.ok) {
-        toast.success(isEdit ? "Photo updated!" : `Photo uploaded to "${galleryForm.category}"!`);
+        toast.success(isEdit ? "Photo updated!" : `Photo uploaded to "${normalizedCategory}"!`);
         setGalleryForm({ title: "", description: "", category: selectedGalleryFolder || "Christmas Celebration", image: "" });
         setEditItem(null);
         setActiveDialog(null);
+        queryClient.invalidateQueries({ queryKey: ["latest-news"] });
         fetchAllData();
       } else {
         toast.error("Failed to save gallery photo.");
@@ -1284,16 +1788,62 @@ function AdminPage() {
     }
   };
 
+  const openCreateFolderDialog = (
+    mode: "standalone" | "parent_with_subfolders" | "subfolder" = "standalone",
+    parentPath: string = ""
+  ) => {
+    setNewFolderForm({
+      mode,
+      parentPath: normalizeFolderPath(parentPath),
+      name: "",
+      subfoldersText: mode === "parent_with_subfolders" ? "2025, 2026" : "",
+      description: "",
+      date: "",
+      photoTitle: "",
+      photoDescription: "",
+      image: "",
+    });
+    setActiveDialog("new_folder");
+  };
+
   const handleNewFolderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const folderName = newFolderForm.name.trim();
-    if (!folderName) {
+    const rawName = newFolderForm.name.trim();
+    if (!rawName) {
       toast.error("Please enter a folder name.");
       return;
     }
 
+    const cleanLeafName = rawName.replace(/[/>]+/g, " ").trim();
+    const parentPath =
+      newFolderForm.mode === "subfolder" && newFolderForm.parentPath.trim()
+        ? normalizeFolderPath(newFolderForm.parentPath)
+        : "";
+    const targetFolderPath = parentPath
+      ? `${parentPath}${FOLDER_PATH_SEP}${cleanLeafName}`
+      : cleanLeafName;
+
+    const childNames =
+      newFolderForm.mode === "parent_with_subfolders"
+        ? newFolderForm.subfoldersText
+            .split(",")
+            .map((s) => s.replace(/[/>]+/g, " ").trim())
+            .filter(Boolean)
+        : [];
+
+    const createdPaths: string[] = [targetFolderPath];
+    childNames.forEach((child) => {
+      const fullChildName = child.toLowerCase().includes(cleanLeafName.toLowerCase())
+        ? child
+        : `${cleanLeafName} ${child}`;
+      createdPaths.push(`${targetFolderPath}${FOLDER_PATH_SEP}${fullChildName}`);
+    });
+
+    const initialPhotoCategory =
+      childNames.length > 0 ? createdPaths[1] : targetFolderPath;
+
     try {
-      // 1. If an initial image is provided, upload it to gallery-images with this folder name
+      // 1. If an initial image is provided, upload it into the created folder or first subfolder
       if (newFolderForm.image) {
         const res = await fetch(`${API_BASE}/gallery-images/`, {
           method: "POST",
@@ -1302,9 +1852,9 @@ function AdminPage() {
             "Authorization": `Bearer ${token}`
           },
           body: JSON.stringify({
-            title: newFolderForm.photoTitle.trim() || `${folderName} Photo`,
+            title: newFolderForm.photoTitle.trim() || `${cleanLeafName} Photo`,
             description: newFolderForm.photoDescription.trim() || newFolderForm.description.trim() || "Brotherhood School Celebration",
-            category: folderName,
+            category: initialPhotoCategory,
             image: newFolderForm.image
           })
         });
@@ -1314,34 +1864,66 @@ function AdminPage() {
         }
       }
 
-      // 2. Save custom folder metadata to localStorage
-      const updatedMeta = {
-        ...customFolderMeta,
-        [folderName]: {
-          name: folderName,
-          description: newFolderForm.description.trim() || "Celebration and event photographic archive",
-          date: newFolderForm.date.trim() || new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })
-        }
-      };
+      // 2. Save custom folder & subfolder metadata to localStorage + backend
+      const updatedMeta = { ...customFolderMeta };
+      createdPaths.forEach((p, idx) => {
+        const parts = splitFolderPath(p);
+        const leaf = parts[parts.length - 1];
+        const pPath = parts.length > 1 ? parts.slice(0, -1).join(FOLDER_PATH_SEP) : null;
+        updatedMeta[p] = {
+          name: leaf,
+          path: p,
+          parentPath: pPath,
+          description:
+            idx === 0
+              ? newFolderForm.description.trim() ||
+                (childNames.length > 0
+                  ? `${leaf} albums and year-wise celebrations`
+                  : "Celebration and event photographic archive")
+              : `${leaf} photographic collection`,
+          date:
+            newFolderForm.date.trim() ||
+            new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+        };
+      });
+
       setCustomFolderMeta(updatedMeta);
       try {
         localStorage.setItem("brotherhood_custom_folders", JSON.stringify(updatedMeta));
-      } catch (err) {}
+      } catch {}
 
-      // 3. Remove folderName and slug from deletedFolderIds if present
-      const slug = toFolderId(folderName);
-      const updatedDeleted = deletedFolderIds.filter(d => 
-        (d || "").toLowerCase() !== (folderName || "").toLowerCase() && (d || "").toLowerCase() !== slug
+      // 3. Clear any deleted flags for created paths or ids
+      const createdKeys = new Set(
+        createdPaths.flatMap((p) => [p.toLowerCase(), toFolderId(p)])
+      );
+      const updatedDeleted = deletedFolderIds.filter(
+        (d) => !createdKeys.has((d || "").toLowerCase().trim())
       );
       setDeletedFolderIds(updatedDeleted);
       try {
         localStorage.setItem("brotherhood_deleted_folders", JSON.stringify(updatedDeleted));
-      } catch (err) {}
+      } catch {}
 
-      toast.success(`Folder "${folderName}" created successfully!`);
-      setNewFolderForm({ name: "", description: "", date: "", photoTitle: "", photoDescription: "", image: "" });
+      await syncGalleryConfigToBackend(updatedMeta, updatedDeleted, deletedPhotoIds);
+
+      toast.success(
+        childNames.length > 0
+          ? `Event folder "${cleanLeafName}" created with ${childNames.length} subfolder(s)!`
+          : `Folder "${cleanLeafName}" created successfully!`
+      );
+      setNewFolderForm({
+        mode: "standalone",
+        parentPath: "",
+        name: "",
+        subfoldersText: "",
+        description: "",
+        date: "",
+        photoTitle: "",
+        photoDescription: "",
+        image: ""
+      });
       setActiveDialog(null);
-      setSelectedGalleryFolder(folderName);
+      setSelectedGalleryFolder(targetFolderPath);
       fetchAllData();
     } catch (err) {
       console.error(err);
@@ -1349,17 +1931,24 @@ function AdminPage() {
     }
   };
 
-  const handleDeleteFolder = async (folderName: string, folderId: string) => {
-    if (!confirm(`Are you sure you want to delete the folder "${folderName}" and all of its images? This action is permanent.`)) {
+  const handleDeleteFolder = async (folderPathOrName: string, folderId: string) => {
+    const normPath = normalizeFolderPath(folderPathOrName);
+    if (!confirm(`Are you sure you want to delete "${normPath}" and all subfolders/images inside it? This action is permanent.`)) {
       return;
     }
 
-    const tId = toast.loading(`Deleting folder "${folderName}"...`);
+    const tId = toast.loading(`Deleting folder "${normPath}"...`);
     try {
-      const slug = toFolderId(folderName);
+      const slug = toFolderId(normPath);
+      const pathLower = normPath.toLowerCase();
       const imagesToDelete = galleryImages.filter(img => {
-        const cat = (img.category || "").trim().toLowerCase();
-        return cat === (folderName || "").toLowerCase() || cat === (folderId || "").toLowerCase() || cat === slug;
+        const cat = normalizeFolderPath(img.category || "").toLowerCase();
+        return (
+          cat === pathLower ||
+          cat.startsWith(`${pathLower}${FOLDER_PATH_SEP.toLowerCase()}`) ||
+          cat === (folderId || "").toLowerCase() ||
+          cat === slug
+        );
       });
 
       await Promise.all(
@@ -1371,31 +1960,46 @@ function AdminPage() {
         )
       );
 
-      const updatedDeleted = Array.from(new Set([...deletedFolderIds, folderId, folderName, slug]));
+      const updatedDeleted = Array.from(new Set([...deletedFolderIds, folderId, normPath, slug]));
       setDeletedFolderIds(updatedDeleted);
       try {
         localStorage.setItem("brotherhood_deleted_folders", JSON.stringify(updatedDeleted));
-      } catch (err) {}
+      } catch {}
 
       const updatedMeta = { ...customFolderMeta };
-      delete updatedMeta[folderName];
+      Object.keys(updatedMeta).forEach((k) => {
+        const kNorm = normalizeFolderPath(updatedMeta[k]?.path || k).toLowerCase();
+        if (kNorm === pathLower || kNorm.startsWith(`${pathLower}${FOLDER_PATH_SEP.toLowerCase()}`)) {
+          delete updatedMeta[k];
+        }
+      });
       setCustomFolderMeta(updatedMeta);
       try {
         localStorage.setItem("brotherhood_custom_folders", JSON.stringify(updatedMeta));
-      } catch (err) {}
+      } catch {}
 
-      if (selectedGalleryFolder === folderName || selectedGalleryFolder === folderId) {
-        setSelectedGalleryFolder(null);
+      await syncGalleryConfigToBackend(updatedMeta, updatedDeleted, deletedPhotoIds);
+
+      if (selectedGalleryFolder) {
+        const selNorm = normalizeFolderPath(selectedGalleryFolder).toLowerCase();
+        if (selNorm === pathLower || selNorm.startsWith(`${pathLower}${FOLDER_PATH_SEP.toLowerCase()}`)) {
+          setSelectedGalleryFolder(getParentPathForAdmin(normPath));
+        }
       }
 
       toast.dismiss(tId);
-      toast.success(`Folder "${folderName}" deleted successfully!`);
+      toast.success(`Folder "${normPath}" deleted successfully!`);
       fetchAllData();
     } catch (err) {
       console.error(err);
       toast.dismiss(tId);
       toast.error("Failed to delete folder.");
     }
+  };
+
+  const getParentPathForAdmin = (path: string): string | null => {
+    const parts = splitFolderPath(path);
+    return parts.length > 1 ? parts.slice(0, -1).join(FOLDER_PATH_SEP) : null;
   };
 
   const handleDeleteGalleryImage = async (imgId: any, imgTitle?: string, imgSrc?: string) => {
@@ -1425,7 +2029,7 @@ function AdminPage() {
 
     toast.success("Photo deleted successfully!");
 
-    // 3. Sync to backend if valid UUID
+    // 3. Sync to backend if valid UUID & persist deleted config
     try {
       if (imgId && isValidUUID(imgId) && token) {
         await fetch(`${API_BASE}/gallery-images/${imgId}/`, {
@@ -1433,6 +2037,7 @@ function AdminPage() {
           headers: { "Authorization": `Bearer ${token}` }
         });
       }
+      await syncGalleryConfigToBackend(customFolderMeta, deletedFolderIds, updated);
     } catch (err) {
       console.warn("Backend photo delete sync error:", err);
     }
@@ -1496,20 +2101,39 @@ function AdminPage() {
     const url = canUsePut ? `${API_BASE}/student-houses/${editItem.id}/` : `${API_BASE}/student-houses/`;
     const method = canUsePut ? "PUT" : "POST";
 
+    const normalizedWing = houseForm.wing === "Secondary" || houseForm.wing === "Senior" ? "Senior" : "Primary";
+    const capClass = normalizeClassForWing(houseForm.captainClass, normalizedWing);
+    const vcapClass = normalizeClassForWing(houseForm.viceCaptainClass, normalizedWing);
+
     const curr = getLocalHouseOverrides();
+    const clientTempId = isEdit ? editItem.id : generateUUID();
     const housePayload: SchoolHouseItem = {
-      id: isEdit ? editItem.id : generateUUID(),
+      id: clientTempId,
       name: houseForm.name,
       motto: houseForm.motto,
       values: houseForm.values,
       description: houseForm.description,
       points: houseForm.points,
-      wing: houseForm.wing,
+      wing: normalizedWing,
       color_code: houseForm.color_code,
       captain: houseForm.captain,
-      captainClass: houseForm.captainClass,
+      captainClass: capClass,
       viceCaptain: houseForm.viceCaptain,
-      viceCaptainClass: houseForm.viceCaptainClass
+      viceCaptainClass: vcapClass
+    };
+
+    const apiBody = {
+      name: houseForm.name,
+      motto: houseForm.motto,
+      values: houseForm.values,
+      description: houseForm.description,
+      points: houseForm.points,
+      wing: normalizedWing,
+      color_code: houseForm.color_code,
+      captain: houseForm.captain,
+      captain_class: capClass,
+      vice_captain: houseForm.viceCaptain,
+      vice_captain_class: vcapClass
     };
 
     if (isEdit) {
@@ -1526,16 +2150,34 @@ function AdminPage() {
       saveLocalHouseOverride({ added: [...curr.added, housePayload] });
     }
 
+    setHouses(getMergedHouses(apiHouses));
+
+    let nextApiHouses = apiHouses;
     try {
       if (token) {
-        await fetch(url, {
+        const res = await fetch(url, {
           method,
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${token}`
           },
-          body: JSON.stringify(housePayload)
+          body: JSON.stringify(apiBody)
         });
+        if (res.ok) {
+          const saved = await res.json().catch(() => null);
+          if (saved && saved.id) {
+            const latestOverrides = getLocalHouseOverrides();
+            const replacedAdded = latestOverrides.added.map(a =>
+              String(a.id) === String(clientTempId) ? { ...a, id: saved.id } : a
+            );
+            saveLocalHouseOverride({ added: replacedAdded });
+            nextApiHouses = canUsePut
+              ? apiHouses.map(h => String(h.id) === String(editItem.id) ? saved : h)
+              : [saved, ...apiHouses];
+            setApiHouses(nextApiHouses);
+            setHouses(getMergedHouses(nextApiHouses));
+          }
+        }
       }
     } catch (err) {
       console.warn("Backend house sync failed:", err);
@@ -1557,7 +2199,6 @@ function AdminPage() {
     });
     setEditItem(null);
     setActiveDialog(null);
-    setHouses(getMergedHouses([]));
   };
 
   const handleBoardTopperSubmit = async (e: React.FormEvent) => {
@@ -1621,12 +2262,9 @@ function AdminPage() {
         });
         if (res.ok) {
           const saved = await res.json();
-          const syncedList = nextOrdered.map((entry) =>
-            String(entry.id) === String(itemData.id)
-              ? { ...entry, id: saved.id, external_id: saved.external_id || entry.external_id }
-              : entry
-          );
-          await syncReorderToBackend(syncedList);
+          await syncSavedAchievementToState(saved, itemData.id, nextOrdered);
+        } else {
+          toast.error("Saved locally, but backend rejected the board topper update.");
         }
       }
     } catch (err) {
@@ -1643,11 +2281,12 @@ function AdminPage() {
 
     const curr = getLocalLeaderOverrides();
     const wing = leaderForm.wing || inferWing(leaderForm.grade, leaderForm.role);
+    const clientTempId = isEdit ? editItem.id : generateUUID();
     const leaderPayload: StudentLeaderItem = {
-      id: isEdit ? editItem.id : generateUUID(),
+      id: clientTempId,
       role: leaderForm.role,
       name: leaderForm.name,
-      grade: leaderForm.grade,
+      grade: normalizeClassForWing(leaderForm.grade, wing),
       wing: wing,
       house: leaderForm.house || undefined,
       duties: leaderForm.duties || "Student council representative and pupil committee leader.",
@@ -1668,9 +2307,12 @@ function AdminPage() {
       saveLocalLeaderOverride({ added: [...curr.added, leaderPayload] });
     }
 
+    setLeaders(getMergedStudentLeaders(apiLeaders));
+
+    let nextApiLeaders = apiLeaders;
     try {
       if (token) {
-        await fetch(url, {
+        const res = await fetch(url, {
           method,
           headers: {
             "Content-Type": "application/json",
@@ -1678,16 +2320,30 @@ function AdminPage() {
           },
           body: JSON.stringify(leaderPayload)
         });
+        if (res.ok) {
+          const saved = await res.json().catch(() => null);
+          if (saved && saved.id) {
+            const latestOverrides = getLocalLeaderOverrides();
+            const replacedAdded = latestOverrides.added.map(a =>
+              String(a.id) === String(clientTempId) ? { ...a, id: saved.id } : a
+            );
+            saveLocalLeaderOverride({ added: replacedAdded });
+            nextApiLeaders = canUsePut
+              ? apiLeaders.map(l => String(l.id) === String(editItem.id) ? saved : l)
+              : [saved, ...apiLeaders];
+            setApiLeaders(nextApiLeaders);
+            setLeaders(getMergedStudentLeaders(nextApiLeaders));
+          }
+        }
       }
     } catch (err) {
       console.warn("Backend leader sync failed:", err);
     }
 
     toast.success(isEdit ? "Student leader updated!" : "Student leader nominated!");
-    setLeaderForm({ role: "", name: "", grade: "", wing: "Primary", house: "", duties: "" });
+    setLeaderForm({ role: "House Captain", name: "", grade: "Std V", wing: "Primary", house: "", duties: "" });
     setEditItem(null);
     setActiveDialog(null);
-    setLeaders(getMergedStudentLeaders([]));
   };
 
   const startEditUniform = (item: any) => {
@@ -1702,18 +2358,19 @@ function AdminPage() {
 
   const startEditHouse = (item: any) => {
     setEditItem(item);
+    const resolvedWing = item.wing || (["galilee", "zion", "judah", "bethel"].some(w => (item.name || "").toLowerCase().includes(w)) ? "Primary" : "Senior");
     setHouseForm({
       name: item.name || "",
       motto: item.motto || "",
       values: item.values || "",
       description: item.description || "",
       points: typeof item.points === "number" ? item.points : 400,
-      wing: item.wing || (["galilee", "zion", "judah", "bethel"].some(w => (item.name || "").toLowerCase().includes(w)) ? "Primary" : "Senior"),
+      wing: resolvedWing,
       color_code: item.color_code || "bg-red-600",
       captain: item.captain || "",
-      captainClass: item.captainClass || "Std V",
+      captainClass: normalizeClassForWing(item.captainClass || item.captain_class, resolvedWing),
       viceCaptain: item.viceCaptain || "",
-      viceCaptainClass: item.viceCaptainClass || "Std V"
+      viceCaptainClass: normalizeClassForWing(item.viceCaptainClass || item.vice_captain_class, resolvedWing)
     });
     setActiveDialog("house");
   };
@@ -1746,11 +2403,12 @@ function AdminPage() {
 
   const startEditLeader = (item: any) => {
     setEditItem(item);
+    const resolvedWing = item.wing || inferWing(item.grade, item.role);
     setLeaderForm({
-      role: item.role || "",
+      role: item.role || "House Captain",
       name: item.name || "",
-      grade: item.grade || "",
-      wing: item.wing || inferWing(item.grade, item.role),
+      grade: normalizeClassForWing(item.grade, resolvedWing),
+      wing: resolvedWing,
       house: item.house || "",
       duties: item.duties || ""
     });
@@ -1835,6 +2493,19 @@ function AdminPage() {
     setActiveDialog("announce");
   };
 
+  const startEditLatestNews = (item: any) => {
+    setEditItem(item);
+    setLatestNewsForm({
+      title: item.title || "",
+      summary: item.summary || "",
+      category: item.category || "School News",
+      news_date: item.news_date || new Date().toISOString().slice(0, 10),
+      image: item.image || "",
+      status: item.status || "Published"
+    });
+    setActiveDialog("latest-news");
+  };
+
   const startEditEvent = (item: any) => {
     setEditItem(item);
     setEventForm({
@@ -1855,10 +2526,10 @@ function AdminPage() {
     setTeacherForm({
       name: item.name,
       designation: item.designation,
-      subject: item.subject,
-      qualification: item.qualification,
-      experience: item.experience,
-      description: item.description,
+      subject: normalizeDepartmentValue(item.subject),
+      qualification: item.qualification || "",
+      experience: item.experience || "",
+      description: item.description || "",
       image: item.image || ""
     });
     setActiveDialog("teacher");
@@ -1880,8 +2551,9 @@ function AdminPage() {
     if (uiCategory === "sports") {
       setStudentForm({
         title: leftTitle || rawTitle,
-        name: item?.award || item?.name || rightTitle || "",
-        grade: item?.grade || "",
+        name: item?.name || rightTitle || "",
+        award: item?.award || "",
+        grade: item?.grade || "Sports & Athletics",
         reason: item?.reason || item?.description || "",
         image: item?.image || "",
         sort_order: currentPos
@@ -1894,6 +2566,7 @@ function AdminPage() {
       setStudentForm({
         title: leftTitle || "Best Student of the Month",
         name: name,
+        award: "",
         grade: grade,
         reason: item?.reason || item?.description || "",
         image: item?.image || "",
@@ -1917,7 +2590,7 @@ function AdminPage() {
 
   const startAddBestStudent = () => {
     setEditItem(null);
-    setStudentForm({ title: "Best Student of the Month", name: "", grade: "", reason: "", image: "", sort_order: 1 });
+    setStudentForm({ title: "Best Student of the Month", name: "", award: "", grade: "", reason: "", image: "", sort_order: 1 });
     setAchievementCategory("best_student");
     setActiveDialog("student");
   };
@@ -1940,7 +2613,7 @@ function AdminPage() {
 
   const startAddSportsAchievement = () => {
     setEditItem(null);
-    setStudentForm({ title: "", name: "", grade: "", reason: "", image: "", sort_order: 1 });
+    setStudentForm({ title: "", name: "", award: "", grade: "Sports & Athletics", reason: "", image: "", sort_order: 1 });
     setAchievementCategory("sports");
     setActiveDialog("student");
   };
@@ -1969,9 +2642,17 @@ function AdminPage() {
     setActiveDialog("house");
   };
 
-  const startAddLeader = () => {
+  const startAddLeader = (defaultWing?: any, defaultHouse?: string) => {
+    const resolvedWing: "Primary" | "Secondary" = defaultWing === "Secondary" ? "Secondary" : "Primary";
     setEditItem(null);
-    setLeaderForm({ role: "", name: "", grade: "" });
+    setLeaderForm({
+      role: "House Captain",
+      name: "",
+      grade: resolvedWing === "Primary" ? "Std V" : "XII - A",
+      wing: resolvedWing,
+      house: typeof defaultHouse === "string" ? defaultHouse : "",
+      duties: ""
+    });
     setActiveDialog("leader");
   };
 
@@ -1979,9 +2660,9 @@ function AdminPage() {
     setEditItem(item);
     setGalleryForm({
       title: item.title || "",
-      description: item.description || "",
-      category: item.category || "Events",
-      image: item.image || ""
+      description: item.description ?? item.desc ?? "",
+      category: normalizeFolderPath(item.category || item.folderName || selectedGalleryFolder || "Christmas Celebration"),
+      image: item.image || item.src || ""
     });
     setActiveDialog("gallery");
   };
@@ -1989,73 +2670,183 @@ function AdminPage() {
   // Unauthenticated Login Interface
   if (!token) {
     return (
-      <div className="flex min-h-[92vh] items-center justify-center bg-[#05140b] py-16 px-6 relative overflow-hidden">
-        {/* Cinematic Backdrop Glow */}
-        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-gradient-to-tr from-[#0a2b18] to-transparent rounded-full blur-[120px] opacity-40 pointer-events-none" />
-        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-gradient-to-bl from-[#d4af37]/10 to-transparent rounded-full blur-[120px] opacity-45 pointer-events-none" />
+      <div className="flex min-h-[92vh] items-center justify-center bg-[#05140b] py-12 px-6 relative overflow-hidden">
+        {/* Cinematic Backdrop Glow (GPU-free radial gradients) */}
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle_at_center,rgba(27,77,50,0.45)_0%,transparent_70%)] pointer-events-none" />
+        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.16)_0%,transparent_70%)] pointer-events-none" />
         
         {/* Subtle grid mesh background */}
         <div className="absolute inset-0 bg-[linear-gradient(rgba(212,175,55,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(212,175,55,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
-        <div className="w-full max-w-md bg-[#0a2b18]/50 backdrop-blur-2xl border border-[#d4af37]/30 rounded-[2rem] shadow-[0_25px_60px_-15px_rgba(5,20,11,0.7)] relative overflow-hidden animate-scale-up p-8 space-y-6">
+        <div className="w-full max-w-md bg-[#0a2b18]/85 border border-[#d4af37]/30 rounded-[2rem] shadow-[0_25px_60px_-15px_rgba(5,20,11,0.7)] relative overflow-hidden animate-scale-up p-8 space-y-6">
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#b58c2a] via-[#d4af37] to-[#b58c2a]" />
           
-          <div className="text-center space-y-2 pb-2">
-            <div className="mx-auto h-16 w-16 rounded-2xl bg-[#0a2b18] border border-[#d4af37]/30 flex items-center justify-center text-[#d4af37] mb-3 animate-float shadow-[0_8px_20px_rgba(212,175,55,0.15)]">
-              <Lock className="h-7 w-7" />
+          <div className="text-center space-y-2 pb-1">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-[#0a2b18] border border-[#d4af37]/30 flex items-center justify-center text-[#d4af37] mb-2 shadow-[0_8px_20px_rgba(212,175,55,0.15)]">
+              {gatekeeperMode === "login" ? <Lock className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
             </div>
             <h2 className="font-serif text-3xl font-bold text-white tracking-tight">Admin Gatekeeper</h2>
             <p className="text-[10px] uppercase tracking-widest text-[#d4af37] font-bold">
               Brotherhood Group of Schools
             </p>
           </div>
-          
-          <form onSubmit={handleLogin} className="space-y-5">
-            <div className="space-y-1.5 text-left">
-              <Label htmlFor="username" className="text-[10px] font-bold uppercase tracking-widest text-white/60">Username</Label>
-              <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
-                <Input 
-                  id="username"
-                  type="text" 
-                  placeholder="Enter username" 
-                  className="pl-11 pr-4 py-6 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 focus:ring-1 focus:ring-[#d4af37]/30 placeholder:text-white/30"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
 
-            <div className="space-y-1.5 text-left">
-              <Label htmlFor="password" className="text-[10px] font-bold uppercase tracking-widest text-white/60">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
-                <Input 
-                  id="password"
-                  type="password" 
-                  placeholder="••••••••" 
-                  className="pl-11 pr-4 py-6 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 focus:ring-1 focus:ring-[#d4af37]/30 placeholder:text-white/30"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
+          {/* Gatekeeper Mode Toggle (Bootstrap registration only permitted before first Super Admin exists) */}
+          {bootstrapRequired ? (
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/10">
+            <button
+              type="button"
+              onClick={() => {
+                setGatekeeperMode("login");
+                setGatekeeperError(null);
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                gatekeeperMode === "login"
+                  ? "bg-gradient-to-r from-[#b58c2a] via-[#d4af37] to-[#b58c2a] text-[#05140b] shadow-sm"
+                  : "text-white/65 hover:text-white"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setGatekeeperMode("register");
+                setGatekeeperError(null);
+                if (email && !gatekeeperRegisterForm.email) {
+                  setGatekeeperRegisterForm(prev => ({ ...prev, email }));
+                }
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                gatekeeperMode === "register"
+                  ? "bg-gradient-to-r from-[#b58c2a] via-[#d4af37] to-[#b58c2a] text-[#05140b] shadow-sm"
+                  : "text-white/65 hover:text-white"
+              }`}
+            >
+              Add First Admin
+            </button>
+          </div>
+          ) : (
+            <div className="rounded-xl border border-[#d4af37]/25 bg-black/30 px-3.5 py-2 text-[11px] text-white/75 text-center">
+              Sign in with your Super Admin credentials. New staff accounts are added inside the <strong className="text-[#d4af37]">Admin Access</strong> tab.
             </div>
-            
-            <div className="pt-4 flex flex-col gap-4">
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-[#b58c2a] via-[#d4af37] to-[#b58c2a] hover:from-[#d4af37] hover:to-[#b58c2a] text-[#0a2b18] font-bold rounded-full py-6 active:scale-[0.98] transition-all shadow-[0_4px_20px_rgba(212,175,55,0.25)] border-0"
+          )}
+
+          {gatekeeperError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-400/40 bg-red-500/15 px-4 py-3 text-xs sm:text-sm font-medium text-red-100 text-left"
+            >
+              {gatekeeperError}
+            </div>
+          )}
+
+          {(!bootstrapRequired || gatekeeperMode === "login") ? (
+            <form onSubmit={handleLogin} className="space-y-5">
+              <div className="space-y-1.5 text-left">
+                <Label htmlFor="admin-email" className="text-[10px] font-bold uppercase tracking-widest text-white/60">Email Address</Label>
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
+                  <Input 
+                    id="admin-email"
+                    type="email" 
+                    placeholder="admin@brotherhoodschool.edu.in" 
+                    className="pl-11 pr-4 py-6 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 focus:ring-1 focus:ring-[#d4af37]/30 placeholder:text-white/30"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5 text-left">
+                <Label htmlFor="password" className="text-[10px] font-bold uppercase tracking-widest text-white/60">Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
+                  <Input 
+                    id="password"
+                    type="password" 
+                    placeholder="••••••••" 
+                    className="pl-11 pr-4 py-6 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 focus:ring-1 focus:ring-[#d4af37]/30 placeholder:text-white/30"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              
+              <div className="pt-2 flex flex-col gap-3">
+                <Button 
+                  type="submit" 
+                  className="w-full bg-gradient-to-r from-[#b58c2a] via-[#d4af37] to-[#b58c2a] hover:from-[#d4af37] hover:to-[#b58c2a] text-[#0a2b18] font-bold rounded-full py-6 active:scale-[0.98] transition-all shadow-[0_4px_20px_rgba(212,175,55,0.25)] border-0 cursor-pointer"
+                  disabled={loading}
+                >
+                  {loading ? "Authenticating Master Key..." : "Secure Log In"}
+                </Button>
+                <div className="text-[9px] uppercase tracking-widest text-white/40 text-center">
+                  Restricted System • Authorized Staff Only
+                </div>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleGatekeeperRegister} className="space-y-4 text-left">
+              <div className="space-y-1.5">
+                <Label htmlFor="gk-new-name" className="text-[10px] font-bold uppercase tracking-widest text-white/65">Full Name</Label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
+                  <Input
+                    id="gk-new-name"
+                    type="text"
+                    placeholder="e.g. Sanjay Ramesh"
+                    className="pl-10 pr-4 py-5 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 placeholder:text-white/30"
+                    value={gatekeeperRegisterForm.name}
+                    onChange={(e) => setGatekeeperRegisterForm(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="gk-new-email" className="text-[10px] font-bold uppercase tracking-widest text-white/65">New Admin Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
+                  <Input
+                    id="gk-new-email"
+                    type="email"
+                    placeholder="name@example.com"
+                    className="pl-10 pr-4 py-5 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 placeholder:text-white/30"
+                    value={gatekeeperRegisterForm.email}
+                    onChange={(e) => setGatekeeperRegisterForm(prev => ({ ...prev, email: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="gk-new-password" className="text-[10px] font-bold uppercase tracking-widest text-white/65">New Password (10+ chars, Aa1!)</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#d4af37]" />
+                  <Input
+                    id="gk-new-password"
+                    type="password"
+                    placeholder="Create a strong password"
+                    className="pl-10 pr-4 py-5 rounded-xl bg-black/40 border-white/10 text-white focus:border-[#d4af37]/60 placeholder:text-white/30"
+                    value={gatekeeperRegisterForm.password}
+                    onChange={(e) => setGatekeeperRegisterForm(prev => ({ ...prev, password: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full bg-gradient-to-r from-[#b58c2a] via-[#d4af37] to-[#b58c2a] hover:from-[#d4af37] hover:to-[#b58c2a] text-[#0a2b18] font-bold rounded-full py-6 active:scale-[0.98] transition-all shadow-[0_4px_20px_rgba(212,175,55,0.25)] border-0 cursor-pointer"
                 disabled={loading}
               >
-                {loading ? "Authenticating Master Key..." : "Secure Log In"}
+                {loading ? "Saving Admin to Database..." : "Add New Admin Access"}
               </Button>
-              <div className="text-[9px] uppercase tracking-widest text-white/40 text-center">
-                Restricted System • Authorized Staff Only
-              </div>
-            </div>
-          </form>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -2080,17 +2871,27 @@ function AdminPage() {
               School Content Admin
             </h1>
             <p className="text-sm text-white/70 font-medium mt-1.5">
-              Active Session: <strong className="text-[#d4af37]">{userProfile?.username || "Admin"}</strong> ({userProfile?.role || "Staff Editor"})
+              Active Session: <strong className="text-[#d4af37]">{userProfile?.name || userProfile?.email || "Admin"}</strong>{" "}
+              {userProfile?.email ? <span className="text-white/60">({userProfile.email})</span> : null} · {userProfile?.role || "Staff Editor"}
             </p>
           </div>
           
-          <Button 
-            onClick={handleLogout}
-            variant="outline" 
-            className="rounded-full border-[#d4af37]/35 bg-[#d4af37]/5 hover:bg-red-600 hover:text-white transition duration-300 text-white gap-2 font-bold px-6 shadow-[0_4px_12px_rgba(212,175,55,0.05)] hover:border-red-600"
-          >
-            <LogOut className="h-4 w-4 text-[#d4af37]" /> Sign Out
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              onClick={openSecurityDialog}
+              variant="outline"
+              className="rounded-full border-[#d4af37]/35 bg-[#d4af37]/10 hover:bg-[#d4af37] hover:text-[#05140b] transition duration-300 text-white gap-2 font-bold px-5"
+            >
+              <ShieldCheck className="h-4 w-4 text-[#d4af37]" /> Security &amp; Users
+            </Button>
+            <Button 
+              onClick={handleLogout}
+              variant="outline" 
+              className="rounded-full border-[#d4af37]/35 bg-[#d4af37]/5 hover:bg-red-600 hover:text-white transition duration-300 text-white gap-2 font-bold px-6 shadow-[0_4px_12px_rgba(212,175,55,0.05)] hover:border-red-600"
+            >
+              <LogOut className="h-4 w-4 text-[#d4af37]" /> Sign Out
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -2100,6 +2901,7 @@ function AdminPage() {
           <TabsList className="bg-card border border-border p-1 rounded-2xl flex flex-wrap h-auto gap-1">
             <TabsTrigger value="dashboard" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><LayoutDashboard className="h-4.5 w-4.5" /> Dashboard Overview</TabsTrigger>
             <TabsTrigger value="announcements" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Bell className="h-4.5 w-4.5" /> Home Page Announcements</TabsTrigger>
+            <TabsTrigger value="latest-news" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><FileText className="h-4.5 w-4.5 text-gold" /> Latest News (Home)</TabsTrigger>
             <TabsTrigger value="events" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Calendar className="h-4.5 w-4.5" /> Calendar &amp; Events Page</TabsTrigger>
             <TabsTrigger value="teachers" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Users className="h-4.5 w-4.5" /> Teachers Page</TabsTrigger>
             <TabsTrigger value="best-students" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Award className="h-4.5 w-4.5" /> Best Students Page</TabsTrigger>
@@ -2111,6 +2913,7 @@ function AdminPage() {
             <TabsTrigger value="gallery" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><ImageIcon className="h-4.5 w-4.5" /> Photo Gallery Page</TabsTrigger>
             <TabsTrigger value="submissions" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><MessageSquare className="h-4.5 w-4.5" /> Contact &amp; Admissions Inbox</TabsTrigger>
             <TabsTrigger value="live-editor" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Sparkles className="h-4.5 w-4.5 text-gold" /> Website Pages Editor</TabsTrigger>
+            <TabsTrigger value="admin-access" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><ShieldCheck className="h-4.5 w-4.5 text-emerald-600" /> Admin Access</TabsTrigger>
           </TabsList>
 
           {/* TAB 1: OVERVIEW STATISTICS */}
@@ -2167,10 +2970,13 @@ function AdminPage() {
                 <Button onClick={() => { setEditItem(null); setAnnouncementForm({ title: "", message: "", priority: "Medium", status: "Active" }); setActiveDialog("announce"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5">
                   <Plus className="h-4.5 w-4.5" /> Post Home Announcement
                 </Button>
+                <Button onClick={() => { setEditItem(null); setLatestNewsForm({ title: "", summary: "", category: "School News", news_date: new Date().toISOString().slice(0, 10), image: "", status: "Published" }); setActiveDialog("latest-news"); }} className="rounded-full bg-gradient-gold text-navy-deep font-bold hover:opacity-95 gap-1.5">
+                  <Plus className="h-4.5 w-4.5" /> Add Latest News (Home)
+                </Button>
                 <Button onClick={() => { setEditItem(null); setEventForm({ title: "", description: "", cover_image: "", event_date: "", category: "Academic", status: "Published" }); setActiveDialog("event"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5">
                   <Plus className="h-4.5 w-4.5" /> Add Calendar Event (/events)
                 </Button>
-                <Button onClick={() => { setEditItem(null); setTeacherForm({ name: "", designation: "", subject: "English", qualification: "", experience: "", description: "", image: "" }); setActiveDialog("teacher"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5">
+                <Button onClick={() => { setEditItem(null); setTeacherForm({ name: "", designation: "", subject: "Mathematics", qualification: "", experience: "", description: "", image: "" }); setActiveDialog("teacher"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5">
                   <Plus className="h-4.5 w-4.5" /> Add Teacher Profile (/teachers)
                 </Button>
                 <Button onClick={startAddBestStudent} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5">
@@ -2246,6 +3052,142 @@ function AdminPage() {
                 </Table>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* TAB 2B: LATEST NEWS MANAGER */}
+          <TabsContent value="latest-news" className="animate-fade-in">
+            {(() => {
+              const allFrontendNews = getCombinedLatestNews({
+                apiLatestNews: latestNewsItems,
+                apiEvents,
+                mergedEvents: events,
+                includeDrafts: true,
+              });
+              const liveCount = allFrontendNews.filter((item) => item.isLiveOnHome).length;
+              return (
+                <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm">
+                  <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6">
+                    <div>
+                      <CardTitle className="font-display text-xl text-primary font-bold">School Highlights — Latest News (/)</CardTitle>
+                      <CardDescription>
+                        Home Page displays the newest 5 published items sorted by date ({liveCount} currently live on Home; {allFrontendNews.length} total available). Adding a newer highlight keeps existing news and rotates only the oldest item off the top 5.
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => {
+                          setEditItem(null);
+                          setLatestNewsForm({
+                            title: "",
+                            summary: "",
+                            category: "School News",
+                            news_date: new Date().toISOString().slice(0, 10),
+                            image: "",
+                            status: "Published"
+                          });
+                          setActiveDialog("latest-news");
+                        }}
+                        className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5"
+                      >
+                        <Plus className="h-4.5 w-4.5" /> Add Latest News
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Display</TableHead>
+                          <TableHead>Headline</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Category &amp; Source</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allFrontendNews.map((item) => (
+                          <TableRow key={`${item.source}-${item.id}`} className={item.isLiveOnHome ? "bg-emerald-50/35" : ""}>
+                            <TableCell className="whitespace-nowrap">
+                              {item.isLiveOnHome ? (
+                                <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                  Live on Home (Top 5)
+                                </span>
+                              ) : (
+                                <span className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold bg-muted text-muted-foreground">
+                                  Archive
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="font-semibold">
+                              <div>{item.title}</div>
+                              {item.summary && <div className="text-xs text-muted-foreground max-w-md truncate">{item.summary}</div>}
+                            </TableCell>
+                            <TableCell className="text-sm whitespace-nowrap">{item.news_date}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="inline-block rounded-full px-2 py-0.5 text-xs font-semibold bg-primary/10 text-primary">
+                                  {item.category}
+                                </span>
+                                <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  item.source === "news"
+                                    ? "bg-gold/15 text-primary border border-gold/30"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}>
+                                  {item.source === "news" ? "Admin News" : "Completed Event"}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                item.status === "Published" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700"
+                              }`}>{item.status}</span>
+                            </TableCell>
+                            <TableCell className="text-right space-x-1.5 whitespace-nowrap">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-8 w-8 hover:bg-gold/10 hover:text-gold"
+                                title={item.source === "news" ? "Edit Latest News" : "Edit Completed Event"}
+                                onClick={() =>
+                                  item.source === "news"
+                                    ? startEditLatestNews(item.raw)
+                                    : startEditEvent(item.raw)
+                                }
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-8 w-8 hover:bg-red-50 hover:text-red-600"
+                                title={item.source === "news" ? "Delete Latest News" : "Remove Event"}
+                                onClick={() =>
+                                  handleDelete(
+                                    item.source === "news" ? "latest-news" : "events",
+                                    item.id,
+                                    item.title
+                                  )
+                                }
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        {allFrontendNews.length === 0 && (
+                          <TableRow>
+                            <TableCell colSpan={6} className="text-center text-muted-foreground py-10">
+                              No Latest News or completed school events available yet.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              );
+            })()}
           </TabsContent>
 
           {/* TAB 3: EVENTS MANAGER */}
@@ -2420,28 +3362,16 @@ function AdminPage() {
                       />
                     </div>
                     <Select value={teacherDeptFilter} onValueChange={setTeacherDeptFilter}>
-                      <SelectTrigger className="w-[200px] h-9 rounded-xl bg-background">
+                      <SelectTrigger className="w-[240px] h-9 rounded-xl bg-background">
                         <SelectValue placeholder="Department" />
                       </SelectTrigger>
-                      <SelectContent className="max-h-60 overflow-y-auto">
+                      <SelectContent className="max-h-72 overflow-y-auto">
                         <SelectItem value="All">All Departments</SelectItem>
-                        <SelectItem value="Mathematics">Mathematics</SelectItem>
-                        <SelectItem value="Physics">Physics</SelectItem>
-                        <SelectItem value="Chemistry">Chemistry</SelectItem>
-                        <SelectItem value="Biology">Biology</SelectItem>
-                        <SelectItem value="Computer Science">Computer Science</SelectItem>
-                        <SelectItem value="English">English</SelectItem>
-                        <SelectItem value="Tamil">Tamil</SelectItem>
-                        <SelectItem value="Economics">Economics</SelectItem>
-                        <SelectItem value="Commerce">Commerce &amp; Accountancy</SelectItem>
-                        <SelectItem value="History">History &amp; Social Science</SelectItem>
-                        <SelectItem value="Hindi">Hindi</SelectItem>
-                        <SelectItem value="French">French</SelectItem>
-                        <SelectItem value="Physical Education">Physical Education</SelectItem>
-                        <SelectItem value="Art">Art &amp; Library</SelectItem>
-                        <SelectItem value="Kindergarten">Kindergarten</SelectItem>
-                        <SelectItem value="Administration">Administration</SelectItem>
-                        <SelectItem value="General">General</SelectItem>
+                        {TEACHER_DEPARTMENTS.map((dept) => (
+                          <SelectItem key={dept.value} value={dept.value}>
+                            {dept.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -2511,7 +3441,7 @@ function AdminPage() {
                           <TableCell>{teach.designation}</TableCell>
                           <TableCell>
                             <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary">
-                              {teach.subject}
+                              {getDepartmentDisplayLabel(teach.subject)}
                             </span>
                           </TableCell>
                           <TableCell>{teach.experience}</TableCell>
@@ -2632,9 +3562,22 @@ function AdminPage() {
               <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6">
                 <div>
                   <CardTitle className="font-display text-xl text-primary font-bold">School Houses Page (/students/houses)</CardTitle>
-                  <CardDescription>Manage school houses (Red, Blue, Green, Yellow), mottos, color codes, and scoreboard points shown on the School Houses page.</CardDescription>
+                  <CardDescription>Manage Primary &amp; Secondary houses, assigned Student Leaders (Captains &amp; Vice Captains), mottos, and points.</CardDescription>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={houseWingFilter} onValueChange={(v) => setHouseWingFilter(v as "all" | "primary" | "secondary")}>
+                    <SelectTrigger className="w-[220px] h-9 rounded-full bg-background">
+                      <SelectValue placeholder="Filter Wing" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Wings ({houses.length} Houses)</SelectItem>
+                      <SelectItem value="primary">Primary Wing (Classes I – V)</SelectItem>
+                      <SelectItem value="secondary">Secondary Wing (Classes VI – XII)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button onClick={() => startAddLeader(houseWingFilter === "secondary" ? "Secondary" : "Primary")} variant="outline" className="rounded-full border-gold/50 text-primary font-bold hover:bg-gold/10 gap-1.5">
+                    <UserCheck className="h-4 w-4 text-gold" /> Add Student Leader
+                  </Button>
                   <Button onClick={startAddHouse} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5">
                     <Plus className="h-4.5 w-4.5" /> Add School House
                   </Button>
@@ -2644,36 +3587,60 @@ function AdminPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>House Badge</TableHead>
+                      <TableHead>Badge</TableHead>
                       <TableHead>House Name</TableHead>
-                      <TableHead>Motto</TableHead>
-                      <TableHead>Scoreboard Points</TableHead>
-                      <TableHead>Description / Focus</TableHead>
+                      <TableHead>Wing</TableHead>
+                      <TableHead>Motto &amp; Pts</TableHead>
+                      <TableHead>Student Leaders (Captain &amp; Vice Captain)</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {houses.map((house) => (
-                      <TableRow key={house.id}>
-                        <TableCell>
-                          <div className={`h-8 w-8 rounded-full ${house.color_code || 'bg-slate-400'} flex items-center justify-center text-white font-bold text-xs`}>
-                            {house.name.charAt(0)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-semibold">{house.name}</TableCell>
-                        <TableCell><span className="text-xs uppercase font-semibold text-gold">{house.motto}</span></TableCell>
-                        <TableCell className="font-bold text-primary">{house.points}</TableCell>
-                        <TableCell className="max-w-xs truncate text-xs text-muted-foreground">{house.description}</TableCell>
-                        <TableCell className="text-right space-x-1.5">
-                          <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-gold/10 hover:text-gold" onClick={() => startEditHouse(house)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-red-50 hover:text-red-600" onClick={() => handleDelete("student-houses", house.id, house.name)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {houses
+                      .filter((house) => {
+                        const w = (house.wing || "").toLowerCase();
+                        const n = (house.name || "").toLowerCase();
+                        const isPrimary = w === "primary" || (!w && ["galilee", "zion", "judah", "bethel"].some(p => n.includes(p)));
+                        if (houseWingFilter === "primary") return isPrimary;
+                        if (houseWingFilter === "secondary") return !isPrimary;
+                        return true;
+                      })
+                      .map((house) => {
+                        const w = (house.wing || "").toLowerCase();
+                        const n = (house.name || "").toLowerCase();
+                        const isPrimary = w === "primary" || (!w && ["galilee", "zion", "judah", "bethel"].some(p => n.includes(p)));
+                        return (
+                          <TableRow key={house.id}>
+                            <TableCell>
+                              <div className={`h-8 w-8 rounded-full ${house.color_code || 'bg-slate-400'} flex items-center justify-center text-white font-bold text-xs`}>
+                                {house.name.charAt(0)}
+                              </div>
+                            </TableCell>
+                            <TableCell className="font-semibold">{house.name}</TableCell>
+                            <TableCell>
+                              <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${isPrimary ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-blue-800"}`}>
+                                {isPrimary ? "Primary" : "Secondary"}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <div className="text-xs uppercase font-semibold text-gold">{house.motto}</div>
+                              <div className="text-xs font-bold text-primary">{house.points} pts</div>
+                            </TableCell>
+                            <TableCell className="text-xs space-y-0.5">
+                              <div><strong>Captain:</strong> {house.captain || "—"} {house.captainClass ? <span className="text-muted-foreground">({house.captainClass})</span> : null}</div>
+                              <div><strong>Vice Captain:</strong> {house.viceCaptain || "—"} {house.viceCaptainClass ? <span className="text-muted-foreground">({house.viceCaptainClass})</span> : null}</div>
+                            </TableCell>
+                            <TableCell className="text-right space-x-1.5">
+                              <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-gold/10 hover:text-gold" onClick={() => startEditHouse(house)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" className="h-8 w-8 hover:bg-red-50 hover:text-red-600" onClick={() => handleDelete("student-houses", house.id, house.name)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     {houses.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center text-muted-foreground py-10">No houses added yet.</TableCell>
@@ -2736,101 +3703,133 @@ function AdminPage() {
             </Card>
           </TabsContent>
 
-          {/* TAB 6: GALLERY MANAGER (FOLDER-BASED) */}
+          {/* TAB 6: GALLERY MANAGER (NESTED EVENT FOLDERS + STANDALONE FOLDERS) */}
           <TabsContent value="gallery" className="animate-fade-in space-y-6">
             {(() => {
-              const allDisplayFolders = getMergedGalleryFolders(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds);
+              const galleryTree = buildGalleryTree(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds);
+              const rootFolders = galleryTree.rootFolders;
+              const allDisplayFolders = galleryTree.allFolders;
+              const totalSubfolders = allDisplayFolders.filter((f) => Boolean(f.parentPath)).length;
+              const totalPhotosAll = rootFolders.reduce((acc, f) => acc + (f.totalPhotosCount ?? f.photos.length), 0);
 
               if (selectedGalleryFolder === null) {
-                // LEVEL 1: FOLDERS DIRECTORY VIEW
+                // LEVEL 1: ROOT FOLDERS DIRECTORY VIEW
                 return (
                   <Card className="bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-sm">
-                    <CardHeader className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 px-0 pt-0">
+                    <CardHeader className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-6 px-0 pt-0">
                       <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs uppercase tracking-wider font-bold mb-2">
+                        <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs uppercase tracking-wider font-bold mb-2">
                           <Folder className="w-3.5 h-3.5 text-gold" />
-                          <span>Album Directory • {allDisplayFolders.length} Folders</span>
+                          <span>{rootFolders.length} Main Folders • {totalSubfolders} Subfolders • {totalPhotosAll} Photos</span>
                         </div>
-                        <CardTitle className="font-display text-2xl text-primary font-bold">Photo Gallery Folders (/gallery)</CardTitle>
+                        <CardTitle className="font-display text-2xl text-primary font-bold">Photo Gallery Manager (/gallery)</CardTitle>
                         <CardDescription>
-                          Browse celebration folders, upload photographs directly into existing folders, or create new folders.
+                          Organize nested event albums (e.g., Annual Day → Annual Day 2025 / 2026) or create separate standalone folders to upload photos directly without subfolders.
                         </CardDescription>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Button 
-                          onClick={() => {
-                            setNewFolderForm({ name: "", description: "", date: "", photoTitle: "", photoDescription: "", image: "" });
-                            setActiveDialog("new_folder");
-                          }} 
-                          variant="outline" 
-                          className="rounded-full border-gold text-gold font-bold hover:bg-gold/10 gap-1.5"
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Button
+                          onClick={() => openCreateFolderDialog("parent_with_subfolders")}
+                          variant="outline"
+                          className="rounded-full border-primary/30 text-primary font-bold hover:bg-primary/10 gap-1.5 text-xs"
                         >
-                          <FolderPlus className="h-4.5 w-4.5" /> Create New Folder
+                          <FolderOpen className="h-4 w-4 text-gold" /> Create Event + Subfolders
                         </Button>
-                        <Button 
+                        <Button
+                          onClick={() => openCreateFolderDialog("standalone")}
+                          variant="outline"
+                          className="rounded-full border-gold text-gold font-bold hover:bg-gold/10 gap-1.5 text-xs"
+                        >
+                          <FolderPlus className="h-4 w-4" /> Create Separate Folder
+                        </Button>
+                        <Button
                           onClick={() => {
                             setEditItem(null);
                             setGalleryForm({
                               title: "",
                               description: "",
-                              category: allDisplayFolders[0]?.name || "Christmas Celebration",
+                              category: allDisplayFolders.find((f) => (f.subfolders || []).length === 0)?.path || allDisplayFolders[0]?.path || "Christmas Celebration",
                               image: ""
                             });
                             setActiveDialog("gallery");
-                          }} 
-                          className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5 shadow-md"
+                          }}
+                          className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5 shadow-md text-xs"
                         >
-                          <Plus className="h-4.5 w-4.5" /> Upload Photo
+                          <Plus className="h-4 w-4" /> Upload Photo
                         </Button>
                       </div>
                     </CardHeader>
 
-                    <div className="mb-6 max-w-sm">
-                      <div className="relative">
+                    <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="relative max-w-sm w-full">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                          placeholder="Search celebration folders..." 
+                        <Input
+                          placeholder="Search event folders & albums..."
                           value={galleryFolderSearch}
                           onChange={(e) => setGalleryFolderSearch(e.target.value)}
                           className="pl-9 rounded-full bg-background"
                         />
                       </div>
+                      <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold/15 text-primary font-semibold">
+                          Event Folder = Contains Subfolders (e.g. Annual Day 2025, 2026)
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
+                          Direct Folder = Add Photos Directly
+                        </span>
+                      </div>
                     </div>
 
                     <CardContent className="px-0 pb-0">
                       <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                        {allDisplayFolders
-                          .filter(f => !galleryFolderSearch || (f.name || "").toLowerCase().includes(galleryFolderSearch.toLowerCase()) || (f.description || "").toLowerCase().includes(galleryFolderSearch.toLowerCase()))
+                        {rootFolders
+                          .filter(
+                            (f) =>
+                              !galleryFolderSearch ||
+                              (f.name || "").toLowerCase().includes(galleryFolderSearch.toLowerCase()) ||
+                              (f.description || "").toLowerCase().includes(galleryFolderSearch.toLowerCase()) ||
+                              (f.subfolders || []).some((sub) =>
+                                (sub.name || "").toLowerCase().includes(galleryFolderSearch.toLowerCase())
+                              )
+                          )
                           .map((folder) => {
-                            const coverImg = resolveGalleryImageSrc(folder.photos[0]?.src || "/images/gallery photos/christmas programme.JPG");
+                            const coverImg = getFolderCoverSrc(folder);
+                            const subfolders = folder.subfolders || [];
+                            const totalPhotos = folder.totalPhotosCount ?? folder.photos.length;
                             return (
-                              <div 
-                                key={folder.id} 
+                              <div
+                                key={folder.id}
                                 className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-gold/60 transition-all duration-300 flex flex-col group"
                               >
                                 {/* Folder Cover Frame */}
-                                <div 
-                                  onClick={() => setSelectedGalleryFolder(folder.name)}
+                                <div
+                                  onClick={() => setSelectedGalleryFolder(folder.path)}
                                   className="relative aspect-[16/10] overflow-hidden bg-muted/40 cursor-pointer"
                                 >
-                                  <img 
-                                    src={coverImg} 
-                                    alt={folder.name} 
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                                  <img
+                                    src={coverImg}
+                                    alt={folder.name}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                   />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
-                                  
-                                  {/* Photo Count Badge */}
-                                  <div className="absolute top-3 left-3 z-10">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/60 text-gold border border-gold/30 backdrop-blur-md">
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+
+                                  {/* Folder Type + Counts */}
+                                  <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
+                                    {subfolders.length > 0 && (
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gold text-navy-deep shadow-sm">
+                                        <FolderOpen className="w-3 h-3" />
+                                        <span>{subfolders.length} {subfolders.length === 1 ? "Subfolder" : "Subfolders"}</span>
+                                      </span>
+                                    )}
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/65 text-gold border border-gold/30 backdrop-blur-md">
                                       <Folder className="w-3 h-3 text-gold" />
-                                      <span>{folder.photos.length} {folder.photos.length === 1 ? "Photo" : "Photos"}</span>
+                                      <span>{totalPhotos} {totalPhotos === 1 ? "Photo" : "Photos"}</span>
                                     </span>
                                   </div>
 
                                   {folder.date && (
                                     <div className="absolute top-3 right-3 z-10">
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/80 text-foreground backdrop-blur-md">
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/85 text-foreground backdrop-blur-md">
                                         {folder.date}
                                       </span>
                                     </div>
@@ -2840,8 +3839,8 @@ function AdminPage() {
                                 {/* Card Content */}
                                 <div className="p-5 flex flex-col flex-1 justify-between gap-4">
                                   <div>
-                                    <h3 
-                                      onClick={() => setSelectedGalleryFolder(folder.name)}
+                                    <h3
+                                      onClick={() => setSelectedGalleryFolder(folder.path)}
                                       className="font-serif text-lg font-bold text-foreground group-hover:text-primary transition-colors cursor-pointer"
                                     >
                                       {folder.name}
@@ -2849,44 +3848,73 @@ function AdminPage() {
                                     <p className="text-xs text-muted-foreground line-clamp-2 mt-1 leading-relaxed">
                                       {folder.description}
                                     </p>
+
+                                    {subfolders.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                                        {subfolders.map((sub) => (
+                                          <button
+                                            key={sub.id}
+                                            type="button"
+                                            onClick={() => setSelectedGalleryFolder(sub.path)}
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary hover:bg-gold hover:text-navy-deep transition-colors"
+                                          >
+                                            <Folder className="w-2.5 h-2.5" />
+                                            <span>{sub.name} ({sub.photos.length})</span>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
 
                                   {/* Card Action Footer */}
-                                  <div className="flex items-center justify-between pt-3 border-t border-border">
-                                    <Button 
-                                      variant="ghost" 
-                                      size="sm" 
-                                      onClick={() => setSelectedGalleryFolder(folder.name)}
+                                  <div className="flex items-center justify-between pt-3 border-t border-border gap-2">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => setSelectedGalleryFolder(folder.path)}
                                       className="text-xs font-bold text-primary hover:text-gold gap-1 p-0 h-auto"
                                     >
-                                      <span>View {folder.photos.length} Photos</span>
+                                      <span>
+                                        {subfolders.length > 0
+                                          ? `Open (${subfolders.length} Folders)`
+                                          : `View ${folder.photos.length} Photos`}
+                                      </span>
                                       <ChevronRight className="w-3.5 h-3.5" />
                                     </Button>
 
-                                    <div className="flex items-center gap-1.5">
-                                      <Button 
-                                        size="sm" 
-                                        variant="outline" 
-                                        className="h-8 text-xs rounded-full border-primary/30 text-primary hover:bg-primary/10 gap-1 px-3"
+                                    <div className="flex items-center gap-1">
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-[11px] rounded-full border-gold/40 text-primary hover:bg-gold/10 gap-1 px-2.5"
+                                        title={`Create subfolder inside ${folder.name}`}
+                                        onClick={() => openCreateFolderDialog("subfolder", folder.path)}
+                                      >
+                                        <FolderPlus className="h-3 w-3 text-gold" /> Subfolder
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-[11px] rounded-full border-primary/30 text-primary hover:bg-primary/10 gap-1 px-2.5"
                                         onClick={() => {
                                           setEditItem(null);
                                           setGalleryForm({
                                             title: "",
                                             description: "",
-                                            category: folder.name,
+                                            category: subfolders[0]?.path || folder.path,
                                             image: ""
                                           });
                                           setActiveDialog("gallery");
                                         }}
                                       >
-                                        <Plus className="h-3 w-3" /> Add
+                                        <Plus className="h-3 w-3" /> Photo
                                       </Button>
-                                      <Button 
-                                        size="icon" 
-                                        variant="ghost" 
-                                        className="h-8 w-8 rounded-full text-destructive hover:bg-destructive/10"
+                                      <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10"
                                         title={`Delete folder "${folder.name}"`}
-                                        onClick={() => handleDeleteFolder(folder.name, folder.id)}
+                                        onClick={() => handleDeleteFolder(folder.path, folder.id)}
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </Button>
@@ -2897,11 +3925,11 @@ function AdminPage() {
                             );
                           })}
 
-                        {allDisplayFolders.length === 0 && (
+                        {rootFolders.length === 0 && (
                           <div className="col-span-full text-center text-muted-foreground py-16 bg-muted/10 border rounded-3xl">
                             <Folder className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
                             <p className="font-semibold text-lg">No gallery folders found</p>
-                            <p className="text-xs text-muted-foreground mt-1">Create a new folder or restore default celebration folders.</p>
+                            <p className="text-xs text-muted-foreground mt-1">Create an Event Folder with Subfolders or a Separate Folder to get started.</p>
                           </div>
                         )}
                       </div>
@@ -2910,54 +3938,100 @@ function AdminPage() {
                 );
               }
 
-              // LEVEL 2: INSIDE FOLDER VIEW
-              const currentFolder = allDisplayFolders.find(
-                f => (f.name || "").toLowerCase() === (selectedGalleryFolder || "").toLowerCase() || (selectedGalleryFolder && f.id === toFolderId(selectedGalleryFolder))
-              );
-              const folderName = currentFolder?.name || selectedGalleryFolder;
+              // LEVEL 2 / LEVEL 3: INSIDE FOLDER OR SUBFOLDER VIEW
+              const selectedNorm = normalizeFolderPath(selectedGalleryFolder);
+              const currentFolder =
+                galleryTree.folderByPath.get(selectedNorm.toLowerCase()) ||
+                galleryTree.folderById.get(selectedNorm.toLowerCase()) ||
+                allDisplayFolders.find((f) => f.id === toFolderId(selectedNorm));
+
+              const folderPath = currentFolder?.path || selectedNorm;
+              const folderName = currentFolder?.name || getFolderLeafName(folderPath);
+              const parentPath = currentFolder?.parentPath || getParentPathForAdmin(folderPath);
+              const folderSubfolders = currentFolder?.subfolders || [];
               const folderPhotos = currentFolder?.photos || [];
+              const breadcrumbs = splitFolderPath(folderPath).map((_, idx, arr) => ({
+                label: arr[idx],
+                path: arr.slice(0, idx + 1).join(FOLDER_PATH_SEP),
+              }));
 
               return (
                 <div className="space-y-6">
                   {/* Top Breadcrumb Navigation */}
                   <div className="flex flex-wrap items-center justify-between gap-4 bg-card border border-border p-4 rounded-2xl shadow-sm">
-                    <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
+                    <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setSelectedGalleryFolder(null)}
                         className="gap-1.5 text-primary hover:text-gold font-bold p-0 h-auto"
                       >
                         <ArrowLeft className="w-4 h-4" />
                         <span>All Folders</span>
                       </Button>
-                      <span className="text-muted-foreground">/</span>
-                      <div className="flex items-center gap-1.5 text-foreground font-bold">
-                        <FolderOpen className="w-4 h-4 text-gold" />
-                        <span>{folderName}</span>
-                      </div>
+                      {breadcrumbs.map((crumb, idx) => {
+                        const isLast = idx === breadcrumbs.length - 1;
+                        return (
+                          <div key={crumb.path} className="flex items-center gap-2">
+                            <span className="text-muted-foreground">/</span>
+                            {isLast ? (
+                              <div className="flex items-center gap-1.5 text-foreground font-bold">
+                                <FolderOpen className="w-4 h-4 text-gold" />
+                                <span>{crumb.label}</span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedGalleryFolder(crumb.path)}
+                                className="flex items-center gap-1.5 text-primary hover:text-gold font-semibold"
+                              >
+                                <Folder className="w-3.5 h-3.5 text-gold" />
+                                <span>{crumb.label}</span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button 
+                    <div className="flex flex-wrap items-center gap-2">
+                      {parentPath && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedGalleryFolder(parentPath)}
+                          className="rounded-full text-xs gap-1.5"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" /> Back to {getFolderLeafName(parentPath)}
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openCreateFolderDialog("subfolder", folderPath)}
+                        className="rounded-full border-gold text-primary hover:bg-gold/10 text-xs font-bold gap-1.5"
+                      >
+                        <FolderPlus className="h-3.5 w-3.5 text-gold" /> Add Subfolder Inside
+                      </Button>
+                      <Button
                         onClick={() => {
                           setEditItem(null);
                           setGalleryForm({
                             title: "",
                             description: "",
-                            category: folderName,
+                            category: folderPath,
                             image: ""
                           });
                           setActiveDialog("gallery");
-                        }} 
+                        }}
                         className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 text-xs gap-1.5 shadow-sm"
                       >
-                        <Plus className="h-3.5 w-3.5" /> Upload Photo to This Folder
+                        <Plus className="h-3.5 w-3.5" /> Upload Photo Here
                       </Button>
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         size="sm"
-                        onClick={() => handleDeleteFolder(folderName, currentFolder?.id || toFolderId(folderName))}
+                        onClick={() => handleDeleteFolder(folderPath, currentFolder?.id || toFolderId(folderPath))}
                         className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/10 text-xs gap-1.5"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Delete Folder
@@ -2969,9 +4043,13 @@ function AdminPage() {
                   <div className="rounded-3xl border border-gold/30 bg-gradient-to-r from-[#0a2b18] to-[#164e2e] text-white p-6 sm:p-8 shadow-md">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="space-y-2">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-gold text-xs uppercase tracking-wider font-bold">
+                        <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-gold text-xs uppercase tracking-wider font-bold">
                           <FolderOpen className="w-3.5 h-3.5 text-gold" />
-                          <span>{folderPhotos.length} {folderPhotos.length === 1 ? "Photo" : "Photos"}</span>
+                          <span>{parentPath ? `Inside ${parentPath}` : "Top-Level Folder"}</span>
+                          {folderSubfolders.length > 0 && (
+                            <span>• {folderSubfolders.length} {folderSubfolders.length === 1 ? "Subfolder" : "Subfolders"}</span>
+                          )}
+                          <span>• {folderPhotos.length} Direct {folderPhotos.length === 1 ? "Photo" : "Photos"}</span>
                           {currentFolder?.date && <span>• {currentFolder.date}</span>}
                         </div>
                         <h2 className="font-serif text-2xl sm:text-3xl text-white font-bold">{folderName}</h2>
@@ -2982,32 +4060,149 @@ function AdminPage() {
                     </div>
                   </div>
 
-                  {/* Inside Folder: Photos Grid */}
+                  {/* Subfolders Inside Current Folder (e.g. Annual Day 2025, Annual Day 2026) */}
+                  {folderSubfolders.length > 0 && (
+                    <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm">
+                      <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 px-0 pt-0 pb-4">
+                        <div>
+                          <CardTitle className="font-display text-lg text-primary font-bold flex items-center gap-2">
+                            <FolderOpen className="h-5 w-5 text-gold" /> Subfolders in {folderName} ({folderSubfolders.length})
+                          </CardTitle>
+                          <CardDescription>
+                            Open any year or event subfolder below to view or upload photographs inside it.
+                          </CardDescription>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openCreateFolderDialog("subfolder", folderPath)}
+                          className="rounded-full border-gold text-primary hover:bg-gold/10 text-xs font-bold gap-1.5"
+                        >
+                          <FolderPlus className="h-3.5 w-3.5 text-gold" /> + New Subfolder
+                        </Button>
+                      </CardHeader>
+                      <CardContent className="px-0 pb-0">
+                        <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                          {folderSubfolders.map((sub) => (
+                            <div
+                              key={sub.id}
+                              className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-gold/60 transition-all flex flex-col group"
+                            >
+                              <div
+                                onClick={() => setSelectedGalleryFolder(sub.path)}
+                                className="relative aspect-[16/9] overflow-hidden bg-muted/40 cursor-pointer"
+                              >
+                                <img
+                                  src={getFolderCoverSrc(sub)}
+                                  alt={sub.name}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                                <div className="absolute top-2.5 left-2.5">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/65 text-gold border border-gold/30">
+                                    <Folder className="w-3 h-3" /> {sub.photos.length} {sub.photos.length === 1 ? "Photo" : "Photos"}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                                <div>
+                                  <h4
+                                    onClick={() => setSelectedGalleryFolder(sub.path)}
+                                    className="font-serif text-base font-bold text-foreground group-hover:text-primary cursor-pointer"
+                                  >
+                                    {sub.name}
+                                  </h4>
+                                  <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{sub.description}</p>
+                                </div>
+                                <div className="flex items-center justify-between pt-2.5 border-t border-border">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setSelectedGalleryFolder(sub.path)}
+                                    className="text-xs font-bold text-primary hover:text-gold p-0 h-auto gap-1"
+                                  >
+                                    <span>Open ({sub.photos.length})</span>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <div className="flex items-center gap-1">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-7 text-[11px] rounded-full border-primary/30 text-primary px-2.5 gap-1"
+                                      onClick={() => {
+                                        setEditItem(null);
+                                        setGalleryForm({
+                                          title: "",
+                                          description: "",
+                                          category: sub.path,
+                                          image: ""
+                                        });
+                                        setActiveDialog("gallery");
+                                      }}
+                                    >
+                                      <Plus className="h-3 w-3" /> Photo
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full text-destructive hover:bg-destructive/10"
+                                      onClick={() => handleDeleteFolder(sub.path, sub.id)}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Inside Folder: Direct Photos Grid */}
                   <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm">
-                    <CardHeader className="px-0 pt-0 pb-4">
-                      <CardTitle className="font-display text-lg text-primary font-bold">
-                        Photographs in {folderName} ({folderPhotos.length})
-                      </CardTitle>
-                      <CardDescription>
-                        Hover over any image to view details or delete it from this celebration folder.
-                      </CardDescription>
+                    <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 px-0 pt-0 pb-4">
+                      <div>
+                        <CardTitle className="font-display text-lg text-primary font-bold">
+                          Photographs in {folderName} ({folderPhotos.length})
+                        </CardTitle>
+                        <CardDescription>
+                          Upload photos directly into {folderName} without needing a subfolder, or hover any photo to edit/delete.
+                        </CardDescription>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setEditItem(null);
+                          setGalleryForm({
+                            title: "",
+                            description: "",
+                            category: folderPath,
+                            image: ""
+                          });
+                          setActiveDialog("gallery");
+                        }}
+                        className="rounded-full bg-primary text-primary-foreground text-xs font-bold gap-1.5"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Upload Photo to {folderName}
+                      </Button>
                     </CardHeader>
                     <CardContent className="px-0 pb-0">
                       <div className="grid gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                         {folderPhotos.map((photo, pIdx) => (
-                          <div 
-                            key={photo.id || pIdx} 
+                          <div
+                            key={photo.id || pIdx}
                             className="relative group rounded-xl overflow-hidden border border-border aspect-square bg-card shadow-sm hover:border-gold transition duration-200"
                           >
-                            <img 
-                              src={resolveGalleryImageSrc(photo.src)} 
-                              alt={photo.title} 
+                            <img
+                              src={resolveGalleryImageSrc(photo.src)}
+                              alt={photo.title}
                               onError={(e) => {
                                 e.currentTarget.src = resolveGalleryImageSrc("");
                               }}
-                              className="h-full w-full object-cover" 
+                              className="h-full w-full object-cover"
                             />
-                            {/* Always-visible quick delete button for instant removal even if broken */}
                             <button
                               type="button"
                               onClick={(e) => {
@@ -3022,37 +4217,52 @@ function AdminPage() {
                             <div className="absolute inset-0 bg-black/75 opacity-0 group-hover:opacity-100 transition duration-150 flex flex-col justify-between p-3 text-white pointer-events-none group-hover:pointer-events-auto">
                               <div className="text-[10px] font-bold text-gold uppercase truncate">{photo.folderName || folderName}</div>
                               <div className="text-xs font-semibold line-clamp-2">{photo.title || "Untitled Photo"}</div>
-                              <Button 
-                                size="icon" 
-                                variant="destructive" 
-                                className="h-8 w-8 mt-2 mx-auto rounded-full shadow-lg pointer-events-auto" 
-                                title="Delete Photo"
-                                onClick={() => handleDeleteGalleryImage(photo.id, photo.title, photo.src)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                              <div className="flex items-center justify-center gap-2 mt-2">
+                                <Button
+                                  size="icon"
+                                  variant="secondary"
+                                  className="h-7 w-7 rounded-full shadow-lg pointer-events-auto"
+                                  title="Edit Photo"
+                                  onClick={() => startEditGallery(photo)}
+                                >
+                                  <Edit className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="destructive"
+                                  className="h-7 w-7 rounded-full shadow-lg pointer-events-auto"
+                                  title="Delete Photo"
+                                  onClick={() => handleDeleteGalleryImage(photo.id, photo.title, photo.src)}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
                             </div>
                           </div>
                         ))}
 
                         {folderPhotos.length === 0 && (
-                          <div className="col-span-full text-center text-muted-foreground py-16 bg-muted/10 border rounded-2xl">
-                            <ImageIcon className="w-12 h-12 mx-auto text-muted-foreground/30 mb-2" />
-                            <p className="font-semibold text-sm">No photos in this folder yet.</p>
-                            <Button 
+                          <div className="col-span-full text-center text-muted-foreground py-12 bg-muted/10 border rounded-2xl">
+                            <ImageIcon className="w-10 h-10 mx-auto text-muted-foreground/30 mb-2" />
+                            <p className="font-semibold text-sm">
+                              {folderSubfolders.length > 0
+                                ? `No direct photos in "${folderName}" — open a subfolder above or upload directly here.`
+                                : "No photos in this folder yet."}
+                            </p>
+                            <Button
                               onClick={() => {
                                 setEditItem(null);
                                 setGalleryForm({
                                   title: "",
                                   description: "",
-                                  category: folderName,
+                                  category: folderPath,
                                   image: ""
                                 });
                                 setActiveDialog("gallery");
-                              }} 
+                              }}
                               className="mt-3 rounded-full bg-primary text-primary-foreground text-xs font-bold"
                             >
-                              + Upload First Photo
+                              + Upload Photo to {folderName}
                             </Button>
                           </div>
                         )}
@@ -3345,14 +4555,16 @@ function AdminPage() {
             <SpotlightCard className="bg-card border border-border rounded-3xl p-6 shadow-sm flex flex-col items-center justify-center text-center">
               <h3 className="font-display text-sm font-bold text-primary mb-2">School Trophy Showcase</h3>
               <div className="h-[180px] w-full flex items-center justify-center overflow-hidden rounded-xl bg-muted/30 border border-border">
-                <ModelViewer 
-                  url="https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/ToyCar/glTF-Binary/ToyCar.glb"
-                  width="100%"
-                  height="100%"
-                  autoRotate={true}
-                  autoRotateSpeed={0.5}
-                  showScreenshotButton={false}
-                />
+                <Suspense fallback={<div className="text-xs text-muted-foreground">Loading 3D showcase...</div>}>
+                  <ModelViewer 
+                    url="https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/main/2.0/ToyCar/glTF-Binary/ToyCar.glb"
+                    width="100%"
+                    height="100%"
+                    autoRotate={true}
+                    autoRotateSpeed={0.5}
+                    showScreenshotButton={false}
+                  />
+                </Suspense>
               </div>
               <p className="text-[10px] text-muted-foreground mt-2">Interactive 3D model viewer integrated with WebGL</p>
             </SpotlightCard>
@@ -3609,7 +4821,7 @@ function AdminPage() {
                       </h3>
                       <p className="text-xs text-muted-foreground">Manage faculty profiles, qualifications, subject streams, and bios (/teachers).</p>
                     </div>
-                    <Button onClick={() => { setEditItem(null); setTeacherForm({ name: "", designation: "", subject: "English", qualification: "", experience: "", description: "", image: "" }); setActiveDialog("teacher"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5 text-xs">
+                    <Button onClick={() => { setEditItem(null); setTeacherForm({ name: "", designation: "", subject: "Mathematics", qualification: "", experience: "", description: "", image: "" }); setActiveDialog("teacher"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5 text-xs">
                       <Plus className="h-4 w-4" /> Add Educator Profile
                     </Button>
                   </div>
@@ -3617,15 +4829,15 @@ function AdminPage() {
                   {/* Filter & Search Bar */}
                   <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
                     <div className="flex items-center gap-2 overflow-x-auto pb-1 w-full sm:w-auto">
-                      {["All", "Mathematics", "Science", "Languages", "Arts & Sports", "Administration", "Kindergarten"].map((dept) => (
+                      {[{ value: "All", label: "All" }, ...TEACHER_DEPARTMENTS].map((dept) => (
                         <button
-                          key={dept}
-                          onClick={() => setTeacherDeptFilter(dept)}
+                          key={dept.value}
+                          onClick={() => setTeacherDeptFilter(dept.value)}
                           className={`px-3 py-1 rounded-full text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
-                            teacherDeptFilter === dept ? "bg-primary text-white shadow-sm" : "bg-muted text-muted-foreground hover:bg-muted/80"
+                            teacherDeptFilter === dept.value ? "bg-primary text-white shadow-sm" : "bg-muted text-muted-foreground hover:bg-muted/80"
                           }`}
                         >
-                          {dept}
+                          {dept.label}
                         </button>
                       ))}
                     </div>
@@ -3644,14 +4856,8 @@ function AdminPage() {
                     {teachers
                       .filter(teach => {
                         let matchDept = true;
-                        if (teacherDeptFilter === "Science") {
-                          matchDept = ["Physics", "Chemistry", "Biology", "Science", "Computer Science"].some(s => (teach.subject || "").toLowerCase().includes(s.toLowerCase()));
-                        } else if (teacherDeptFilter === "Languages") {
-                          matchDept = ["English", "Tamil", "Hindi", "French"].some(s => (teach.subject || "").toLowerCase().includes(s.toLowerCase()));
-                        } else if (teacherDeptFilter === "Arts & Sports") {
-                          matchDept = ["Physical Education", "Art", "Sports", "Library"].some(s => (teach.subject || "").toLowerCase().includes(s.toLowerCase()));
-                        } else if (teacherDeptFilter !== "All") {
-                          matchDept = (teach.subject || "").toLowerCase().includes(teacherDeptFilter.toLowerCase());
+                        if (teacherDeptFilter !== "All") {
+                          matchDept = normalizeDepartmentValue(teach.subject).toLowerCase() === teacherDeptFilter.toLowerCase();
                         }
                         const matchSearch = !teacherSearch || (teach.name || "").toLowerCase().includes(teacherSearch.toLowerCase()) || (teach.subject || "").toLowerCase().includes(teacherSearch.toLowerCase()) || (teach.designation || "").toLowerCase().includes(teacherSearch.toLowerCase());
                         return matchDept && matchSearch;
@@ -3844,28 +5050,28 @@ function AdminPage() {
                       </h3>
                       <p className="text-xs text-muted-foreground">Manage house mottos, color codes, scoreboard points, and assigned student captains (/students/houses).</p>
                     </div>
-                    <Button onClick={() => { setEditItem(null); setHouseForm({ name: "", motto: "", color_code: "bg-red-500", description: "", points: 0 }); setActiveDialog("house"); }} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5 text-xs">
-                      <Plus className="h-4 w-4" /> Add House
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button onClick={() => startAddLeader(houseWingFilter === "secondary" ? "Secondary" : "Primary")} variant="outline" className="rounded-full border-gold/50 text-primary font-bold hover:bg-gold/10 gap-1.5 text-xs">
+                        <UserCheck className="h-3.5 w-3.5 text-gold" /> Add Student Leader
+                      </Button>
+                      <Button onClick={startAddHouse} className="rounded-full bg-primary text-primary-foreground font-bold hover:opacity-95 gap-1.5 text-xs">
+                        <Plus className="h-4 w-4" /> Add House
+                      </Button>
+                    </div>
                   </div>
 
-                  {/* Wing filter tabs */}
-                  <div className="flex gap-2">
-                    {[
-                      { id: "all", label: `All Houses (${houses.length})` },
-                      { id: "primary", label: `Primary Houses: Galilee, Zion, Judah, Bethel (${houses.filter(h => ["galilee", "zion", "judah", "bethel"].some(w => (h.name || "").toLowerCase().includes(w))).length})` },
-                      { id: "secondary", label: `Secondary Houses: St. Matthew, Mark, Luke, John (${houses.filter(h => ["st. matthew", "st. mark", "st. luke", "st. john", "matthew", "mark", "luke", "john"].some(w => (h.name || "").toLowerCase().includes(w))).length})` },
-                    ].map(tab => (
-                      <button
-                        key={tab.id}
-                        onClick={() => setHouseWingFilter(tab.id as any)}
-                        className={`px-3 py-1 rounded-full text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
-                          houseWingFilter === tab.id ? "bg-primary text-white shadow-sm" : "bg-muted text-muted-foreground hover:bg-muted/80"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
+                  {/* Wing Filter Dropdown */}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Select value={houseWingFilter} onValueChange={(val) => setHouseWingFilter(val as "all" | "primary" | "secondary")}>
+                      <SelectTrigger className="w-[260px] h-9 rounded-full bg-background text-xs font-semibold">
+                        <SelectValue placeholder="Filter Wing" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Houses ({houses.length} Houses)</SelectItem>
+                        <SelectItem value="primary">Primary Wing (Classes I – V)</SelectItem>
+                        <SelectItem value="secondary">Secondary Wing (Classes VI – XII)</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
@@ -4654,6 +5860,143 @@ function AdminPage() {
           </div>
         </div>
       </TabsContent>
+
+      {/* TAB: ADMIN ACCESS MANAGEMENT (Name, Email, Password, Delete) */}
+      <TabsContent value="admin-access" className="space-y-6 animate-fade-in">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <Card className="lg:col-span-5 bg-card border border-border rounded-2xl shadow-sm p-6 space-y-5">
+            <div>
+              <h3 className="font-display text-xl font-bold text-primary flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-gold" /> Add New Admin Access
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Grant portal access using Name, Email, and a strong Password. Admins sign in using their Email &amp; Password.
+              </p>
+            </div>
+
+            {alertConfig && (
+              <div className={`rounded-xl border p-3 text-xs ${alertConfig.delivery_configured ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-amber-50 border-amber-200 text-amber-900"}`}>
+                <p className="font-semibold">
+                  Login Alert Recipient: {alertConfig.login_alert_email || "Not set"}
+                </p>
+                <p className="mt-0.5 opacity-90">
+                  {alertConfig.delivery_configured
+                    ? `Active via ${alertConfig.provider?.toUpperCase()} — every admin sign-in sends an email alert.`
+                    : "Email transport not yet configured on backend (.env SMTP or RESEND_API_KEY)."}
+                </p>
+              </div>
+            )}
+
+            {userProfile?.role === "Super Admin" ? (
+              <form onSubmit={handleCreateStaffUser} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="adm-new-name" className="text-xs font-semibold">Admin Name</Label>
+                  <Input
+                    id="adm-new-name"
+                    placeholder="e.g. Sanjay Ramesh"
+                    value={newStaffForm.name}
+                    onChange={(e) => setNewStaffForm(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="adm-new-email" className="text-xs font-semibold">Admin Email</Label>
+                  <Input
+                    id="adm-new-email"
+                    type="email"
+                    placeholder="name@example.com"
+                    value={newStaffForm.email}
+                    onChange={(e) => setNewStaffForm(prev => ({ ...prev, email: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="adm-new-pw" className="text-xs font-semibold">Password (10+ chars, upper, lower, number, symbol)</Label>
+                  <Input
+                    id="adm-new-pw"
+                    type="password"
+                    placeholder="Create a strong password"
+                    value={newStaffForm.password}
+                    onChange={(e) => setNewStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Access Role</Label>
+                  <Select value={newStaffForm.role} onValueChange={(v) => setNewStaffForm(prev => ({ ...prev, role: v }))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Super Admin">Super Admin (Full Access + Add/Delete Admins)</SelectItem>
+                      <SelectItem value="Editor">Editor (Content Management Only)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="submit" disabled={securityBusy} className="w-full rounded-full bg-gradient-gold text-navy-deep font-bold shadow-gold">
+                  {securityBusy ? "Adding Admin..." : "Add Admin Access"}
+                </Button>
+              </form>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Only Super Admins can add or remove admin accounts. You can still rotate your own password via Security &amp; Users.
+              </p>
+            )}
+          </Card>
+
+          <Card className="lg:col-span-7 bg-card border border-border rounded-2xl shadow-sm p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-xl font-bold text-primary">Authorized Admin Accounts ({staffUsers.length})</h3>
+                <p className="text-xs text-muted-foreground">Delete old or unused accounts at any time.</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={fetchStaffUsers} className="rounded-full">
+                Refresh
+              </Button>
+            </div>
+
+            <div className="space-y-2.5">
+              {staffUsers.map((u) => {
+                const isSelf = u.email?.toLowerCase() === userProfile?.email?.toLowerCase();
+                return (
+                  <div key={u.id} className="flex items-center justify-between gap-4 border rounded-xl px-4 py-3 bg-[#f7faf8]">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-[#0a2b18] flex items-center gap-2">
+                        <span className="truncate">{u.name}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-[#d4af37]/20 text-[#8a610c] font-semibold">
+                          {u.role}
+                        </span>
+                        {isSelf && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-semibold">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">{u.email}</div>
+                    </div>
+                    {!isSelf && userProfile?.role === "Super Admin" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 rounded-full gap-1.5 shrink-0"
+                        onClick={() => handleDeleteStaffUser(u.id, u.email)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+              {staffUsers.length === 0 && (
+                <p className="text-sm text-muted-foreground py-6 text-center">
+                  No additional accounts loaded. Sign in as Super Admin to view all admin accounts.
+                </p>
+              )}
+            </div>
+          </Card>
+        </div>
+      </TabsContent>
     </Tabs>
   </div>
 
@@ -4699,6 +6042,59 @@ function AdminPage() {
             </div>
             <DialogFooter className="pt-4">
               <Button type="submit" className="rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">{editItem ? "Save Changes" : "Publish Broadcast"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* 1B. Latest News Dialog */}
+      <Dialog open={activeDialog === "latest-news"} onOpenChange={(open) => { if (!open) setEditItem(null); setActiveDialog(open ? "latest-news" : null); }}>
+        <DialogContent className="max-w-md rounded-3xl bg-card border border-gold/30">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl text-primary font-bold">{editItem ? "Edit Latest News" : "Add Latest News"}</DialogTitle>
+            <DialogDescription>Publish highlights for School Highlights / Latest News on the Home Page.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleLatestNewsSubmit} className="space-y-4 pt-3">
+            <div className="space-y-1">
+              <Label htmlFor="ln-title" className="text-xs uppercase tracking-wide text-muted-foreground">News Headline</Label>
+              <Input id="ln-title" value={latestNewsForm.title} onChange={(e) => setLatestNewsForm(prev => ({ ...prev, title: e.target.value }))} required />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="ln-summary" className="text-xs uppercase tracking-wide text-muted-foreground">Short Summary (Optional)</Label>
+              <Textarea id="ln-summary" value={latestNewsForm.summary} onChange={(e) => setLatestNewsForm(prev => ({ ...prev, summary: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label htmlFor="ln-date" className="text-xs uppercase tracking-wide text-muted-foreground">Date</Label>
+                <Input id="ln-date" type="date" value={latestNewsForm.news_date} onChange={(e) => setLatestNewsForm(prev => ({ ...prev, news_date: e.target.value }))} required />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">Category</Label>
+                <Select value={latestNewsForm.category} onValueChange={(val) => setLatestNewsForm(prev => ({ ...prev, category: val }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="School News">School News</SelectItem>
+                    <SelectItem value="Academics">Academics</SelectItem>
+                    <SelectItem value="Campus">Campus</SelectItem>
+                    <SelectItem value="Achievements">Achievements</SelectItem>
+                    <SelectItem value="Celebration">Celebration</SelectItem>
+                    <SelectItem value="Sports">Sports</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Status</Label>
+              <Select value={latestNewsForm.status} onValueChange={(val) => setLatestNewsForm(prev => ({ ...prev, status: val }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Published">Published</SelectItem>
+                  <SelectItem value="Draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <DialogFooter className="pt-4">
+              <Button type="submit" className="rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">{editItem ? "Save Changes" : "Publish News"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -4802,30 +6198,21 @@ function AdminPage() {
 
             <div className="space-y-2">
               <Label htmlFor="t-dept" className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Department</Label>
-              <Input 
-                id="t-dept" 
-                placeholder="e.g. Commerce, Science, Mathematics, Languages..." 
-                value={teacherForm.subject} 
-                onChange={(e) => setTeacherForm(prev => ({ ...prev, subject: e.target.value }))} 
-                required 
-              />
-              <div className="space-y-1 pt-1">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">Suggestions:</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {["Mathematics", "Science", "Languages", "Computer Science", "Commerce", "Arts & Sports", "Kindergarten", "Administration"].map(d => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setTeacherForm(prev => ({ ...prev, subject: d }))}
-                      className={`text-[11px] px-3 py-1 rounded-full transition-colors font-semibold border ${
-                        teacherForm.subject === d ? "bg-primary text-white border-primary shadow-sm" : "bg-muted/70 text-muted-foreground hover:bg-gold/20 hover:text-primary border-border"
-                      }`}
-                    >
-                      {d}
-                    </button>
+              <Select
+                value={normalizeDepartmentValue(teacherForm.subject)}
+                onValueChange={(val) => setTeacherForm(prev => ({ ...prev, subject: val }))}
+              >
+                <SelectTrigger id="t-dept" className="w-full rounded-xl bg-background">
+                  <SelectValue placeholder="Select Department" />
+                </SelectTrigger>
+                <SelectContent className="max-h-72 overflow-y-auto">
+                  {TEACHER_DEPARTMENTS.map((dept) => (
+                    <SelectItem key={dept.value} value={dept.value}>
+                      {dept.label}
+                    </SelectItem>
                   ))}
-                </div>
-              </div>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1">
@@ -4869,9 +6256,9 @@ function AdminPage() {
                   setAchievementCategory(nextCat);
                   if (!editItem) {
                     if (nextCat === "best_student") {
-                      setStudentForm(prev => ({ ...prev, title: "Best Student of the Month", sort_order: 1 }));
+                      setStudentForm(prev => ({ ...prev, title: "Best Student of the Month", award: "", grade: "", sort_order: 1 }));
                     } else {
-                      setStudentForm(prev => ({ ...prev, title: "", sort_order: 1 }));
+                      setStudentForm(prev => ({ ...prev, title: "", award: prev.award || "", grade: "Sports & Athletics", sort_order: 1 }));
                     }
                   }
                 }}
@@ -4901,20 +6288,47 @@ function AdminPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="s-name" className="text-xs uppercase tracking-wide text-muted-foreground">
-                  {achievementCategory === "sports" ? "Award / Position Won" : "Student Name"}
-                </Label>
-                <Input 
-                  id="s-name" 
-                  placeholder={achievementCategory === "sports" ? "e.g. Overall Runners-up Cup" : "Enter name"}
-                  value={studentForm.name} 
-                  onChange={(e) => setStudentForm(prev => ({ ...prev, name: e.target.value }))} 
-                  required 
-                />
+            {achievementCategory === "sports" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="s-name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Student Name
+                  </Label>
+                  <Input
+                    id="s-name"
+                    placeholder="e.g. Sanjay"
+                    value={studentForm.name}
+                    onChange={(e) => setStudentForm(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="s-award" className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Award / Position Won
+                  </Label>
+                  <Input
+                    id="s-award"
+                    placeholder="e.g. Winner / I Place / Gold Medal"
+                    value={studentForm.award}
+                    onChange={(e) => setStudentForm(prev => ({ ...prev, award: e.target.value }))}
+                    required
+                  />
+                </div>
               </div>
-              {achievementCategory !== "sports" && (
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="s-name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Student Name
+                  </Label>
+                  <Input 
+                    id="s-name" 
+                    placeholder="Enter name"
+                    value={studentForm.name} 
+                    onChange={(e) => setStudentForm(prev => ({ ...prev, name: e.target.value }))} 
+                    required 
+                  />
+                </div>
                 <div className="space-y-1">
                   <Label htmlFor="s-grade" className="text-xs uppercase tracking-wide text-muted-foreground">Grade / Class</Label>
                   <Input 
@@ -4925,8 +6339,8 @@ function AdminPage() {
                     required 
                   />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="space-y-1">
               <Label htmlFor="s-reason" className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -4988,13 +6402,13 @@ function AdminPage() {
           </DialogHeader>
           <form onSubmit={handleGallerySubmit} className="space-y-4 pt-3">
             <div className="space-y-1">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Select Celebration Folder</Label>
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Select Folder / Subfolder</Label>
               <Select value={galleryForm.category} onValueChange={(val) => setGalleryForm(prev => ({ ...prev, category: val }))}>
-                <SelectTrigger className="bg-background"><SelectValue placeholder="Choose a celebration folder" /></SelectTrigger>
+                <SelectTrigger className="bg-background"><SelectValue placeholder="Choose a folder or subfolder" /></SelectTrigger>
                 <SelectContent className="max-h-60 overflow-y-auto">
                   {getMergedGalleryFolders(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds).map((folder) => (
-                    <SelectItem key={folder.id} value={folder.name}>
-                      📁 {folder.name} ({folder.photos.length} photos)
+                    <SelectItem key={folder.id} value={folder.path}>
+                      {folder.parentPath ? `↳ 📁 ${folder.path}` : `📁 ${folder.path}`} ({folder.photos.length} photos)
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -5024,48 +6438,127 @@ function AdminPage() {
         </DialogContent>
       </Dialog>
 
-      {/* 5B. Create New Folder Dialog */}
+      {/* 5B. Create New Folder / Subfolder Dialog */}
       <Dialog open={activeDialog === "new_folder"} onOpenChange={(open) => setActiveDialog(open ? "new_folder" : null)}>
-        <DialogContent className="max-w-md rounded-3xl bg-card border border-gold/30">
+        <DialogContent className="w-[95vw] max-w-md rounded-3xl bg-card border border-gold/30 max-h-[90vh] overflow-y-auto p-5 sm:p-6">
           <DialogHeader>
             <DialogTitle className="font-display text-xl text-primary font-bold">
-              Create New Celebration Folder
+              Create Gallery Folder
             </DialogTitle>
             <DialogDescription>
-              Create a dedicated photo album folder for school events, ceremonies, or activities.
+              Create a standalone album (upload photos directly) or an event folder with nested year/edition subfolders.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleNewFolderSubmit} className="space-y-4 pt-3">
             <div className="space-y-1">
-              <Label htmlFor="nf-name" className="text-xs uppercase tracking-wide text-muted-foreground">Folder Name</Label>
-              <Input 
-                id="nf-name" 
-                placeholder="e.g. Sports Day 2026 or Science Fair" 
-                value={newFolderForm.name} 
-                onChange={(e) => setNewFolderForm(prev => ({ ...prev, name: e.target.value }))} 
-                required 
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Folder Structure</Label>
+              <Select
+                value={newFolderForm.mode}
+                onValueChange={(val) =>
+                  setNewFolderForm((prev) => ({
+                    ...prev,
+                    mode: val as "standalone" | "parent_with_subfolders" | "subfolder",
+                    parentPath:
+                      val === "subfolder"
+                        ? prev.parentPath ||
+                          getMergedGalleryFolders(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds)[0]?.path ||
+                          "Annual Day"
+                        : prev.parentPath,
+                    subfoldersText:
+                      val === "parent_with_subfolders" && !prev.subfoldersText
+                        ? "2025, 2026"
+                        : prev.subfoldersText,
+                  }))
+                }
+              >
+                <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standalone">Separate Folder (Add photos directly — no subfolder)</SelectItem>
+                  <SelectItem value="parent_with_subfolders">Event Folder + Subfolders (e.g. Annual Day → 2025, 2026)</SelectItem>
+                  <SelectItem value="subfolder">Subfolder inside an existing Folder</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {newFolderForm.mode === "subfolder" && (
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">Parent Folder</Label>
+                <Select
+                  value={newFolderForm.parentPath}
+                  onValueChange={(val) => setNewFolderForm((prev) => ({ ...prev, parentPath: val }))}
+                >
+                  <SelectTrigger className="bg-background"><SelectValue placeholder="Choose parent folder" /></SelectTrigger>
+                  <SelectContent className="max-h-60 overflow-y-auto">
+                    {getMergedGalleryFolders(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds).map((f) => (
+                      <SelectItem key={f.id} value={f.path}>
+                        {f.parentPath ? `↳ 📁 ${f.path}` : `📁 ${f.path}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <Label htmlFor="nf-name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                {newFolderForm.mode === "subfolder"
+                  ? "Subfolder Name"
+                  : newFolderForm.mode === "parent_with_subfolders"
+                    ? "Event / Main Folder Name"
+                    : "Folder Name"}
+              </Label>
+              <Input
+                id="nf-name"
+                placeholder={
+                  newFolderForm.mode === "subfolder"
+                    ? "e.g. Annual Day 2027"
+                    : newFolderForm.mode === "parent_with_subfolders"
+                      ? "e.g. Annual Day or Sports Day"
+                      : "e.g. Science Fair or Campus Memories"
+                }
+                value={newFolderForm.name}
+                onChange={(e) => setNewFolderForm(prev => ({ ...prev, name: e.target.value }))}
+                required
               />
             </div>
+
+            {newFolderForm.mode === "parent_with_subfolders" && (
+              <div className="space-y-1">
+                <Label htmlFor="nf-subfolders" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Subfolders Inside (comma separated)
+                </Label>
+                <Input
+                  id="nf-subfolders"
+                  placeholder="e.g. 2025, 2026"
+                  value={newFolderForm.subfoldersText}
+                  onChange={(e) => setNewFolderForm((prev) => ({ ...prev, subfoldersText: e.target.value }))}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Example: Entering &quot;Annual Day&quot; with &quot;2025, 2026&quot; creates Annual Day → Annual Day 2025 &amp; Annual Day 2026.
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1">
               <Label htmlFor="nf-desc" className="text-xs uppercase tracking-wide text-muted-foreground">Folder Description</Label>
-              <Textarea 
-                id="nf-desc" 
-                placeholder="Describe the celebrations, activities, and memories in this album..." 
-                value={newFolderForm.description} 
-                onChange={(e) => setNewFolderForm(prev => ({ ...prev, description: e.target.value }))} 
+              <Textarea
+                id="nf-desc"
+                placeholder="Describe the celebrations, activities, and memories in this album..."
+                value={newFolderForm.description}
+                onChange={(e) => setNewFolderForm(prev => ({ ...prev, description: e.target.value }))}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="nf-date" className="text-xs uppercase tracking-wide text-muted-foreground">Celebration Date / Month</Label>
-              <Input 
-                id="nf-date" 
-                placeholder="e.g. February 2026" 
-                value={newFolderForm.date} 
-                onChange={(e) => setNewFolderForm(prev => ({ ...prev, date: e.target.value }))} 
+              <Label htmlFor="nf-date" className="text-xs uppercase tracking-wide text-muted-foreground">Celebration Date / Year</Label>
+              <Input
+                id="nf-date"
+                placeholder="e.g. February 2026"
+                value={newFolderForm.date}
+                onChange={(e) => setNewFolderForm(prev => ({ ...prev, date: e.target.value }))}
               />
             </div>
             <div className="space-y-1 pt-2 border-t border-border">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Cover / Initial Photo (Optional)</Label>
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Initial Photo (Optional)</Label>
               <div className="flex gap-3">
                 <Input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, "new_folder")} />
                 {newFolderForm.image && <div className="h-10 w-10 shrink-0 border rounded-lg bg-cover bg-center" style={{ backgroundImage: `url(${resolveGalleryImageSrc(newFolderForm.image)})` }} />}
@@ -5073,12 +6566,12 @@ function AdminPage() {
             </div>
             {newFolderForm.image && (
               <div className="space-y-1">
-                <Label htmlFor="nf-img-title" className="text-xs uppercase tracking-wide text-muted-foreground">Cover Photo Title</Label>
-                <Input 
-                  id="nf-img-title" 
-                  placeholder="e.g. Opening March Past Ceremony" 
-                  value={newFolderForm.photoTitle} 
-                  onChange={(e) => setNewFolderForm(prev => ({ ...prev, photoTitle: e.target.value }))} 
+                <Label htmlFor="nf-img-title" className="text-xs uppercase tracking-wide text-muted-foreground">Initial Photo Title</Label>
+                <Input
+                  id="nf-img-title"
+                  placeholder="e.g. Opening Ceremony"
+                  value={newFolderForm.photoTitle}
+                  onChange={(e) => setNewFolderForm(prev => ({ ...prev, photoTitle: e.target.value }))}
                 />
               </div>
             )}
@@ -5305,11 +6798,21 @@ function AdminPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Wing</Label>
-                <Select value={houseForm.wing || "Primary"} onValueChange={(val) => setHouseForm(prev => ({ ...prev, wing: val }))}>
+                <Select
+                  value={houseForm.wing === "Secondary" || houseForm.wing === "Senior" ? "Senior" : "Primary"}
+                  onValueChange={(val) =>
+                    setHouseForm(prev => ({
+                      ...prev,
+                      wing: val,
+                      captainClass: normalizeClassForWing(prev.captainClass, val),
+                      viceCaptainClass: normalizeClassForWing(prev.viceCaptainClass, val),
+                    }))
+                  }
+                >
                   <SelectTrigger className="w-full"><SelectValue placeholder="Select Wing" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Primary">Primary Wing</SelectItem>
-                    <SelectItem value="Senior">Secondary / Senior Wing</SelectItem>
+                    <SelectItem value="Primary">Primary Wing (Classes I – V)</SelectItem>
+                    <SelectItem value="Senior">Secondary Wing (Classes VI – XII)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -5337,32 +6840,122 @@ function AdminPage() {
               <Textarea id="house-desc" placeholder="e.g. Encouraging bold enthusiasm on athletic fields, joyful participation in school events, and fearless dedication to excellence." value={houseForm.description} onChange={(e) => setHouseForm(prev => ({ ...prev, description: e.target.value }))} required rows={3} />
             </div>
 
-            {/* Elected House Leadership */}
-            <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 space-y-3">
-              <h5 className="font-display text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <GraduationCap className="h-4 w-4 text-gold" /> Elected House Leadership
-              </h5>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="house-cap" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">House Captain Name</Label>
-                  <Input id="house-cap" placeholder="e.g. Praveen Sai.B" value={houseForm.captain} onChange={(e) => setHouseForm(prev => ({ ...prev, captain: e.target.value }))} />
+            {/* Elected House Leadership (Select from Student Leaders or Type + Primary/Secondary Class Dropdown) */}
+            {(() => {
+              const targetWing = houseForm.wing === "Primary" ? "Primary" : "Secondary";
+              const wingLeaders = leaders.filter(l => (l.wing || inferWing(l.grade, l.role)) === targetWing);
+              const classOptions = getClassOptionsForWing(houseForm.wing);
+              const matchedCap = wingLeaders.find(l => l.name === houseForm.captain);
+              const matchedVcap = wingLeaders.find(l => l.name === houseForm.viceCaptain);
+              return (
+                <div className="p-4 rounded-2xl bg-muted/40 border border-border/80 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h5 className="font-display text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                      <GraduationCap className="h-4 w-4 text-gold" /> Elected House Leadership ({targetWing} Wing)
+                    </h5>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => startAddLeader(targetWing, houseForm.name)}
+                      className="h-7 px-2.5 text-[11px] font-semibold text-primary hover:bg-gold/15 rounded-full"
+                    >
+                      + Add New Student Leader
+                    </Button>
+                  </div>
+
+                  {/* House Captain */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="house-cap" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">House Captain (Student Leader)</Label>
+                      <Select
+                        value={matchedCap ? matchedCap.name : "__custom__"}
+                        onValueChange={(val) => {
+                          if (val !== "__custom__") {
+                            const picked = wingLeaders.find(l => l.name === val);
+                            setHouseForm(prev => ({
+                              ...prev,
+                              captain: val,
+                              captainClass: picked ? normalizeClassForWing(picked.grade, prev.wing) : prev.captainClass,
+                            }));
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full bg-background"><SelectValue placeholder="Pick Student Leader" /></SelectTrigger>
+                        <SelectContent className="max-h-56 overflow-y-auto">
+                          <SelectItem value="__custom__">Enter Custom Name Below</SelectItem>
+                          {wingLeaders.map((l) => (
+                            <SelectItem key={`cap-${l.id}`} value={l.name}>
+                              {l.name} ({l.grade})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input id="house-cap" placeholder="Or type Student Leader name" value={houseForm.captain} onChange={(e) => setHouseForm(prev => ({ ...prev, captain: e.target.value }))} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">House Captain Class ({targetWing})</Label>
+                      <Select
+                        value={normalizeClassForWing(houseForm.captainClass, houseForm.wing)}
+                        onValueChange={(val) => setHouseForm(prev => ({ ...prev, captainClass: val }))}
+                      >
+                        <SelectTrigger className="w-full bg-background"><SelectValue placeholder="Select Class" /></SelectTrigger>
+                        <SelectContent className="max-h-56 overflow-y-auto">
+                          {classOptions.map((cls) => (
+                            <SelectItem key={`cap-cls-${cls}`} value={cls}>{cls}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Vice Captain */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="house-vcap" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Vice Captain (Student Leader)</Label>
+                      <Select
+                        value={matchedVcap ? matchedVcap.name : "__custom__"}
+                        onValueChange={(val) => {
+                          if (val !== "__custom__") {
+                            const picked = wingLeaders.find(l => l.name === val);
+                            setHouseForm(prev => ({
+                              ...prev,
+                              viceCaptain: val,
+                              viceCaptainClass: picked ? normalizeClassForWing(picked.grade, prev.wing) : prev.viceCaptainClass,
+                            }));
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="w-full bg-background"><SelectValue placeholder="Pick Student Leader" /></SelectTrigger>
+                        <SelectContent className="max-h-56 overflow-y-auto">
+                          <SelectItem value="__custom__">Enter Custom Name Below</SelectItem>
+                          {wingLeaders.map((l) => (
+                            <SelectItem key={`vcap-${l.id}`} value={l.name}>
+                              {l.name} ({l.grade})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input id="house-vcap" placeholder="Or type Student Leader name" value={houseForm.viceCaptain} onChange={(e) => setHouseForm(prev => ({ ...prev, viceCaptain: e.target.value }))} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Vice Captain Class ({targetWing})</Label>
+                      <Select
+                        value={normalizeClassForWing(houseForm.viceCaptainClass, houseForm.wing)}
+                        onValueChange={(val) => setHouseForm(prev => ({ ...prev, viceCaptainClass: val }))}
+                      >
+                        <SelectTrigger className="w-full bg-background"><SelectValue placeholder="Select Class" /></SelectTrigger>
+                        <SelectContent className="max-h-56 overflow-y-auto">
+                          {classOptions.map((cls) => (
+                            <SelectItem key={`vcap-cls-${cls}`} value={cls}>{cls}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="house-cap-cls" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">House Captain Class</Label>
-                  <Input id="house-cap-cls" placeholder="e.g. Class Std V" value={houseForm.captainClass} onChange={(e) => setHouseForm(prev => ({ ...prev, captainClass: e.target.value }))} />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="house-vcap" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Vice Captain Name</Label>
-                  <Input id="house-vcap" placeholder="e.g. Sree Dharshini.I" value={houseForm.viceCaptain} onChange={(e) => setHouseForm(prev => ({ ...prev, viceCaptain: e.target.value }))} />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="house-vcap-cls" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Vice Captain Class</Label>
-                  <Input id="house-vcap-cls" placeholder="e.g. Class Std V" value={houseForm.viceCaptainClass} onChange={(e) => setHouseForm(prev => ({ ...prev, viceCaptainClass: e.target.value }))} />
-                </div>
-              </div>
-            </div>
+              );
+            })()}
 
             <DialogFooter className="pt-2">
               <Button type="submit" className="w-full sm:w-auto rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">Save House Details</Button>
@@ -5382,17 +6975,36 @@ function AdminPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground">Wing / Category</Label>
-                <Select value={leaderForm.wing} onValueChange={(val: any) => setLeaderForm(prev => ({ ...prev, wing: val }))}>
+                <Select
+                  value={leaderForm.wing}
+                  onValueChange={(val: any) =>
+                    setLeaderForm(prev => ({
+                      ...prev,
+                      wing: val,
+                      grade: normalizeClassForWing(prev.grade, val),
+                    }))
+                  }
+                >
                   <SelectTrigger><SelectValue placeholder="Select Wing" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Primary">Primary Wing (Classes I - V)</SelectItem>
-                    <SelectItem value="Secondary">Secondary / Senior (Classes VI - XII)</SelectItem>
+                    <SelectItem value="Secondary">Secondary Wing (Classes VI - XII)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="lead-grade" className="text-xs uppercase tracking-wide text-muted-foreground">Grade / Class</Label>
-                <Input id="lead-grade" placeholder={leaderForm.wing === "Primary" ? "e.g. Class V - A" : "e.g. Class XII - A"} value={leaderForm.grade} onChange={(e) => setLeaderForm(prev => ({ ...prev, grade: e.target.value }))} required />
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">Grade / Class</Label>
+                <Select
+                  value={normalizeClassForWing(leaderForm.grade, leaderForm.wing)}
+                  onValueChange={(val) => setLeaderForm(prev => ({ ...prev, grade: val }))}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select Class" /></SelectTrigger>
+                  <SelectContent className="max-h-56 overflow-y-auto">
+                    {getClassOptionsForWing(leaderForm.wing).map((cls) => (
+                      <SelectItem key={`lead-cls-${cls}`} value={cls}>{cls}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -5460,14 +7072,14 @@ function AdminPage() {
                   <SelectTrigger><SelectValue placeholder="Select House" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="None">None / General Council</SelectItem>
-                    <SelectItem value="Galilee">Galilee House (Red - Primary)</SelectItem>
-                    <SelectItem value="Zion">Zion House (Blue - Primary)</SelectItem>
-                    <SelectItem value="Judah">Judah House (Green - Primary)</SelectItem>
-                    <SelectItem value="Bethel">Bethel House (Yellow - Primary)</SelectItem>
-                    <SelectItem value="St. Matthew">St. Matthew House (Red - Senior)</SelectItem>
-                    <SelectItem value="St. Mark">St. Mark House (Blue - Senior)</SelectItem>
-                    <SelectItem value="St. Luke">St. Luke House (Green - Senior)</SelectItem>
-                    <SelectItem value="St. John">St. John House (Gold - Senior)</SelectItem>
+                    <SelectItem value="Galilee House">Galilee House (Blue - Primary)</SelectItem>
+                    <SelectItem value="Zion House">Zion House (Gold - Primary)</SelectItem>
+                    <SelectItem value="Judah House">Judah House (Red - Primary)</SelectItem>
+                    <SelectItem value="Bethel House">Bethel House (Green - Primary)</SelectItem>
+                    <SelectItem value="St. Matthew House">St. Matthew House (Blue - Secondary)</SelectItem>
+                    <SelectItem value="St. Mark House">St. Mark House (Red - Secondary)</SelectItem>
+                    <SelectItem value="St. Luke House">St. Luke House (Green - Secondary)</SelectItem>
+                    <SelectItem value="St. John House">St. John House (Gold - Secondary)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -5602,6 +7214,136 @@ function AdminPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Account Security & Staff Users Modal */}
+      <Dialog open={activeDialog === "security"} onOpenChange={(open) => !open && setActiveDialog(null)}>
+        <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl flex items-center gap-2 text-[#0a2b18]">
+              <ShieldCheck className="h-6 w-6 text-[#d4af37]" />
+              Account Security &amp; Staff Access
+            </DialogTitle>
+            <DialogDescription>
+              Rotate your password or manage individual staff logins (recommended instead of sharing one account).
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleChangePassword} className="space-y-4 border rounded-2xl p-4 bg-[#f7faf8]">
+            <h4 className="font-semibold text-sm text-[#0a2b18] uppercase tracking-wider">Change Your Password</h4>
+            <p className="text-xs text-muted-foreground">
+              Minimum 10 characters with uppercase, lowercase, number, and special character.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="sec-cur-pw">Current Password</Label>
+              <Input
+                id="sec-cur-pw"
+                type="password"
+                value={pwForm.current_password}
+                onChange={(e) => setPwForm(prev => ({ ...prev, current_password: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="sec-new-pw">New Password</Label>
+                <Input
+                  id="sec-new-pw"
+                  type="password"
+                  value={pwForm.new_password}
+                  onChange={(e) => setPwForm(prev => ({ ...prev, new_password: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sec-conf-pw">Confirm New Password</Label>
+                <Input
+                  id="sec-conf-pw"
+                  type="password"
+                  value={pwForm.confirm_password}
+                  onChange={(e) => setPwForm(prev => ({ ...prev, confirm_password: e.target.value }))}
+                  required
+                />
+              </div>
+            </div>
+            <Button type="submit" disabled={securityBusy} className="rounded-full bg-[#0a2b18] text-white hover:bg-[#1b4d32]">
+              {securityBusy ? "Updating..." : "Update Password"}
+            </Button>
+          </form>
+
+          {userProfile?.role === "Super Admin" && (
+            <div className="space-y-4 border rounded-2xl p-4 bg-white">
+              <h4 className="font-semibold text-sm text-[#0a2b18] uppercase tracking-wider">
+                Admin Accounts ({staffUsers.length})
+              </h4>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {staffUsers.map((u) => {
+                  const isSelf = u.email?.toLowerCase() === userProfile?.email?.toLowerCase();
+                  return (
+                    <div key={u.id} className="flex items-center justify-between text-xs border rounded-xl px-3 py-2 bg-[#f7faf8]">
+                      <div>
+                        <span className="font-bold text-[#0a2b18]">{u.name}</span>{" "}
+                        <span className="text-muted-foreground">({u.email})</span>{" "}
+                        <span className="ml-1 px-2 py-0.5 rounded-full bg-[#d4af37]/20 text-[#8a610c] font-semibold">{u.role}</span>
+                      </div>
+                      {!isSelf && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-600 hover:text-red-700 h-7 px-2"
+                          onClick={() => handleDeleteStaffUser(u.id, u.email)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <form onSubmit={handleCreateStaffUser} className="space-y-3 pt-2 border-t">
+                <p className="text-xs font-semibold text-[#0a2b18]">Add New Admin Access</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    placeholder="Admin Name"
+                    value={newStaffForm.name}
+                    onChange={(e) => setNewStaffForm(prev => ({ ...prev, name: e.target.value }))}
+                    required
+                  />
+                  <Input
+                    type="email"
+                    placeholder="Admin Email"
+                    value={newStaffForm.email}
+                    onChange={(e) => setNewStaffForm(prev => ({ ...prev, email: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    type="password"
+                    placeholder="Strong Password (10+ chars)"
+                    value={newStaffForm.password}
+                    onChange={(e) => setNewStaffForm(prev => ({ ...prev, password: e.target.value }))}
+                    required
+                  />
+                  <Select value={newStaffForm.role} onValueChange={(v) => setNewStaffForm(prev => ({ ...prev, role: v }))}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Super Admin">Super Admin</SelectItem>
+                      <SelectItem value="Editor">Editor</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="submit" disabled={securityBusy} className="rounded-full bg-gradient-gold text-navy-deep font-bold">
+                  Add Admin Access
+                </Button>
+              </form>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

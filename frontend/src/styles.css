@@ -168,7 +168,7 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 5rem;
   }
 
@@ -206,7 +206,8 @@
   .animate-float { animation: float 6s ease-in-out infinite; }
   .animate-fade-up { animation: fadeUp 0.9s ease-out both; }
   .page-reveal { animation: pageReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .animate-kenburns { animation: kenburns 25s ease-in-out infinite; }
+  .animate-kenburns { animation: kenburns 25s ease-in-out infinite; will-change: transform; }
+  .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 700px; }
   
   /* Premium animations and smoothness */
   .hover-lift {
@@ -291,6 +292,7 @@
   }
   .animate-marquee-seamless {
     animation: marquee-seamless 32s linear infinite;
+    will-change: transform;
   }
   .marquee-pause-hover:hover .animate-marquee-seamless {
     animation-play-state: paused;
@@ -298,22 +300,23 @@
   @keyframes splashBlink {
     0%, 100% {
       opacity: 1;
-      filter: drop-shadow(0 0 22px rgba(212, 175, 55, 0.55));
+      transform: scale(1);
     }
     25% {
-      opacity: 0.22;
-      filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.1));
+      opacity: 0.25;
+      transform: scale(0.99);
     }
     50% {
       opacity: 1;
-      filter: drop-shadow(0 0 28px rgba(212, 175, 55, 0.7));
+      transform: scale(1.015);
     }
     75% {
-      opacity: 0.28;
-      filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.15));
+      opacity: 0.3;
+      transform: scale(0.992);
     }
   }
   .animate-splash-blink {
     animation: splashBlink 1.15s ease-in-out infinite;
+    will-change: opacity, transform;
   }
 }

@@ -23,9 +23,9 @@ export function PageHeader({ eyebrow, title, subtitle, backgroundImage }: PageHe
       <div className="absolute inset-0 bg-gradient-to-r from-[#0a2b18]/75 via-[#0a2b18]/40 to-transparent z-10" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/80 via-transparent to-transparent z-10 opacity-60" />
       
-      {/* Decorative Orbs for Premium feel */}
-      <div className="absolute top-0 right-0 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] bg-[#d4af37]/15 rounded-full blur-[100px] sm:blur-[120px] mix-blend-screen pointer-events-none z-10"></div>
-      <div className="absolute -bottom-20 -left-20 w-[250px] sm:w-[400px] h-[250px] sm:h-[400px] bg-[#1b4d32]/40 rounded-full blur-[80px] sm:blur-[100px] mix-blend-screen pointer-events-none z-10"></div>
+      {/* Decorative Orbs for Premium feel (GPU-free radial gradients) */}
+      <div className="absolute top-0 right-0 w-[300px] sm:w-[520px] h-[300px] sm:h-[520px] bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.22)_0%,transparent_68%)] pointer-events-none z-10"></div>
+      <div className="absolute -bottom-20 -left-20 w-[250px] sm:w-[440px] h-[250px] sm:h-[440px] bg-[radial-gradient(circle_at_center,rgba(27,77,50,0.45)_0%,transparent_68%)] pointer-events-none z-10"></div>
 
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 w-full py-16 sm:py-24 md:py-32 flex flex-col justify-center h-full">
         <motion.div 

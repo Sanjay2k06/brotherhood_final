@@ -68,11 +68,12 @@ export function SiteHeader() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      const next = window.scrollY > 20;
+      setScrolled((prev) => (prev === next ? prev : next));
     };
 
     handleScroll();
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -110,8 +111,8 @@ export function SiteHeader() {
         <div className="max-w-[1440px] mx-auto px-5">
           <div
             className={`relative rounded-2xl transition-all duration-300 ${
-              scrolled ? "bg-white/92 shadow-2xl shadow-black/10" : "bg-white/82"
-            } backdrop-blur-2xl border border-white/50 px-5 h-[68px] flex items-center gap-4`}
+              scrolled ? "bg-white/95 shadow-2xl shadow-black/10" : "bg-white/88"
+            } backdrop-blur-md border border-white/50 px-5 h-[68px] flex items-center gap-4`}
           >
             <Link to="/" className="flex items-center gap-2.5 group cursor-pointer flex-shrink-0">
               <div className="w-[46px] h-[46px] bg-white rounded-full flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow duration-200 flex-shrink-0">
@@ -179,7 +180,7 @@ export function SiteHeader() {
                               onMouseEnter={() => handleMenuEnter(item.key)}
                               onMouseLeave={handleMenuLeave}
                             >
-                              <div className="rounded-3xl border border-border/70 bg-white/98 p-2 shadow-2xl shadow-black/10 backdrop-blur-xl">
+                              <div className="rounded-3xl border border-border/70 bg-white/98 p-2 shadow-2xl shadow-black/10 backdrop-blur-md">
                                 <div className="px-3 py-2">
                                   <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#0F172A]/40">
                                     {item.label}
@@ -258,7 +259,7 @@ export function SiteHeader() {
         </div>
       </nav>
 
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-[100] bg-white/92 backdrop-blur-2xl border-b border-[#0F172A]/8">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-[100] bg-white/95 backdrop-blur-md border-b border-[#0F172A]/8">
         <div className="flex items-center justify-between px-4 py-3">
           <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
             <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md">
@@ -286,7 +287,7 @@ export function SiteHeader() {
         </div>
 
         {isOpen ? (
-          <div className="border-t border-[#0F172A]/8 bg-white/98 backdrop-blur-xl shadow-lg">
+          <div className="border-t border-[#0F172A]/8 bg-white/98 backdrop-blur-md shadow-lg">
             <div className="max-h-[80vh] overflow-y-auto px-4 py-4">
               <div className="grid gap-2">
                 {navItems.map((item) => {

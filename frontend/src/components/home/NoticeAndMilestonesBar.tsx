@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { motion, useInView } from "motion/react";
 import { ArrowRight, Award, BookOpen, Megaphone, ShieldCheck, Sparkles } from "lucide-react";
@@ -74,27 +75,27 @@ function AnimatedStatValue({
 }
 
 export function NoticeAndMilestonesBar() {
-  const [notices, setNotices] = useState<AnnouncementNotice[]>(DEFAULT_NOTICES);
+  const { data: announcementsData } = useQuery({
+    queryKey: ["announcements"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/announcements/`);
+      return res.ok ? res.json() : [];
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
 
-  useEffect(() => {
-    fetch(`${API_BASE}/announcements/`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        const list = Array.isArray(data) ? data : data.results || [];
-        const active = list.filter((a: any) => !a.status || a.status === "Active");
-        if (active.length > 0) {
-          setNotices(
-            active.map((a: any, i: number) => ({
-              id: String(a.id || i),
-              title: a.title || "Notice",
-              message: a.message || "",
-              priority: a.priority || "Medium",
-            }))
-          );
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const notices = useMemo<AnnouncementNotice[]>(() => {
+    const list = Array.isArray(announcementsData) ? announcementsData : announcementsData?.results || [];
+    const active = list.filter((a: any) => !a.status || a.status === "Active");
+    if (active.length === 0) return DEFAULT_NOTICES;
+    return active.map((a: any, i: number) => ({
+      id: String(a.id || i),
+      title: a.title || "Notice",
+      message: a.message || "",
+      priority: a.priority || "Medium",
+    }));
+  }, [announcementsData]);
 
   const milestones = [
     {

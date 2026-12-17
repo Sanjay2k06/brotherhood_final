@@ -11,20 +11,11 @@ import {
   useLocation,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { pageTransitionVariants } from "../lib/motion";
+import { motion } from "motion/react";
 import {
-  GraduationCap,
-  Sparkles,
   Phone,
-  ArrowRight,
-  Clock,
-  BookOpen,
   MessageCircle,
   FileEdit,
-  Award,
-  Layers,
-  Laptop,
 } from "lucide-react";
 
 import appCss from "../styles.css?url";
@@ -32,9 +23,9 @@ import { reportAppError } from "../lib/app-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageSplashOverlay } from "@/components/PageSplashOverlay";
+import { Toaster } from "@/components/ui/sonner";
 import { checkStartedOnHomeRefresh, clearHomeRefreshFlag } from "@/lib/routeSplashMeta";
 import logoImg from "../images/brotherhoodtitle.jpg";
-import bgImg from "../images/aboutimage4.jpeg";
 import Lenis from "lenis";
 
 function NotFoundComponent() {
@@ -122,12 +113,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,600;1,9..144,700&family=Inter:wght@300;400;500;600;700&display=swap" },
-    ],
-    scripts: [
       {
-        src: "/_vercel/insights/script.js",
-        defer: true,
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap",
       },
     ],
   }),
@@ -142,8 +130,6 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
-        {/* Vercel Web Analytics for tracking visitors and page views */}
-        <script defer src="/_vercel/insights/script.js"></script>
       </head>
       <body>
         {children}
@@ -164,17 +150,19 @@ function RootComponent() {
     if (typeof window === "undefined") return;
 
     const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // spring-like easing
+      duration: 0.9,
+      lerp: 0.12,
       gestureOrientation: "vertical",
       smoothWheel: true,
     });
     lenisRef.current = lenis;
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
 
     function raf(time: number) {
-      lenis.raf(time);
+      if (!document.hidden) {
+        lenis.raf(time);
+      }
       animationFrameId = requestAnimationFrame(raf);
     }
 
@@ -188,6 +176,7 @@ function RootComponent() {
   }, []);
 
   const isAdmin = location.pathname.startsWith("/admin");
+  const [splashVisible, setSplashVisible] = useState(false);
 
   useEffect(() => {
     // Evaluate initial entry route once; clear home-refresh flag upon navigating away from "/"
@@ -213,12 +202,18 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Main Content Wrapper - Instant loading */}
       <div className="relative z-0 bg-[#05140b]">
-        {!isAdmin && <PageSplashOverlay pathname={location.pathname} />}
-        {!isAdmin && <SiteHeader />}
+        {!isAdmin && (
+          <PageSplashOverlay
+            pathname={location.pathname}
+            onVisibilityChange={setSplashVisible}
+          />
+        )}
+        {!isAdmin && !splashVisible && <SiteHeader />}
         <main key={location.pathname} className="min-h-screen">
           <Outlet />
         </main>
         {!isAdmin && <SiteFooter />}
+        <Toaster position="top-right" richColors closeButton />
 
         {/* Global Floating Action Buttons - Hidden on admin console */}
         {!isAdmin && (

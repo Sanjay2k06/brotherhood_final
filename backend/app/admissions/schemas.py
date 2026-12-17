@@ -1,30 +1,39 @@
 import uuid
 from typing import Optional
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
 
-class AdmissionQueryBase(BaseModel):
-    student_name: str
-    parent_name: str
-    phone: str
-    email: Optional[EmailStr] = None
-    class_applied: str = "Class I"
-    message: Optional[str] = None
-    status: str = "New"
-    notes: Optional[str] = None
 
-class AdmissionQueryCreate(AdmissionQueryBase):
-    pass
+class AdmissionQueryBase(BaseModel):
+    student_name: str = Field(..., min_length=1, max_length=120)
+    parent_name: str = Field(..., min_length=1, max_length=120)
+    phone: str = Field(..., min_length=6, max_length=32)
+    email: Optional[EmailStr] = None
+    class_applied: str = Field(default="Class I", min_length=1, max_length=80)
+    message: Optional[str] = Field(default=None, max_length=2000)
+    status: str = Field(default="New", max_length=40)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
+
+class AdmissionQueryCreate(BaseModel):
+    student_name: str = Field(..., min_length=1, max_length=120)
+    parent_name: str = Field(..., min_length=1, max_length=120)
+    phone: str = Field(..., min_length=6, max_length=32)
+    email: Optional[EmailStr] = None
+    class_applied: str = Field(default="Class I", min_length=1, max_length=80)
+    message: Optional[str] = Field(default=None, max_length=2000)
+
 
 class AdmissionQueryUpdate(BaseModel):
-    student_name: Optional[str] = None
-    parent_name: Optional[str] = None
-    phone: Optional[str] = None
+    student_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    parent_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    phone: Optional[str] = Field(default=None, min_length=6, max_length=32)
     email: Optional[EmailStr] = None
-    class_applied: Optional[str] = None
-    message: Optional[str] = None
-    status: Optional[str] = None
-    notes: Optional[str] = None
+    class_applied: Optional[str] = Field(default=None, min_length=1, max_length=80)
+    message: Optional[str] = Field(default=None, max_length=2000)
+    status: Optional[str] = Field(default=None, max_length=40)
+    notes: Optional[str] = Field(default=None, max_length=2000)
+
 
 class AdmissionQueryOut(AdmissionQueryBase):
     id: uuid.UUID

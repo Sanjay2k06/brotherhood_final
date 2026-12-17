@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -10,6 +11,12 @@ import { HonorsSpotlightSection } from "@/components/home/HonorsSpotlightSection
 import { HeroBackgroundSlideshow } from "@/components/HeroBackgroundSlideshow";
 import { KnockoutLandingSection } from "@/components/KnockoutLandingSection";
 import { checkStartedOnHomeRefresh } from "@/lib/routeSplashMeta";
+import {
+  getMergedEvents,
+  getCombinedLatestNews,
+  parseLocalEventDate,
+  MAX_HOME_LATEST_NEWS,
+} from "@/lib/eventsData";
 
 // Optimized Images
 import aboutImage from "../images/about-campus.jpg";
@@ -74,9 +81,9 @@ function Hero() {
       <div className="absolute inset-0 bg-gradient-to-r from-[#05140b]/85 via-[#0a2b18]/50 to-[#05140b]/20 z-10" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/80 via-transparent to-[#05140b]/25 z-10" />
 
-      {/* Decorative Orbs for subtle depth */}
-      <div className="absolute top-0 right-0 w-[300px] sm:w-[600px] h-[300px] sm:h-[600px] bg-[#d4af37]/10 rounded-full blur-[90px] sm:blur-[120px] mix-blend-screen pointer-events-none z-10"></div>
-      <div className="absolute -bottom-40 left-10 w-[250px] sm:w-[500px] h-[250px] sm:h-[500px] bg-[#1b4d32]/30 rounded-full blur-[80px] sm:blur-[100px] mix-blend-screen pointer-events-none z-10"></div>
+      {/* Decorative Orbs for subtle depth (GPU-free radial gradients) */}
+      <div className="absolute top-0 right-0 w-[300px] sm:w-[600px] h-[300px] sm:h-[600px] bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.16)_0%,transparent_68%)] pointer-events-none z-10"></div>
+      <div className="absolute -bottom-40 left-10 w-[250px] sm:w-[500px] h-[250px] sm:h-[500px] bg-[radial-gradient(circle_at_center,rgba(27,77,50,0.38)_0%,transparent_68%)] pointer-events-none z-10"></div>
 
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 w-full flex flex-col justify-center h-full py-10 sm:py-16">
         <motion.div
@@ -287,7 +294,7 @@ function Philosophy() {
 
 function CampusLife() {
   return (
-    <section className="py-16 sm:py-24 lg:py-28 bg-[#f7faf8] px-4 sm:px-6">
+    <section className="cv-auto py-16 sm:py-24 lg:py-28 bg-[#f7faf8] px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
@@ -340,7 +347,7 @@ function Academics() {
   ];
 
   return (
-    <section className="py-16 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 overflow-hidden">
+    <section className="cv-auto py-16 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 overflow-hidden">
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
         <motion.div
           initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer}
@@ -392,7 +399,7 @@ function Academics() {
 
 function StudentLife() {
   return (
-    <section className="py-16 sm:py-24 lg:py-28 bg-[#f7faf8] px-4 sm:px-6 overflow-hidden">
+    <section className="cv-auto py-16 sm:py-24 lg:py-28 bg-[#f7faf8] px-4 sm:px-6 overflow-hidden">
       <div className="max-w-7xl mx-auto space-y-16 sm:space-y-24">
         {/* Row 1 */}
         <div className="flex flex-col md:flex-row items-center gap-10 sm:gap-14 lg:gap-20">
@@ -458,7 +465,7 @@ function Facilities() {
   ];
 
   return (
-    <section className="py-16 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 overflow-hidden">
+    <section className="cv-auto py-16 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 overflow-hidden">
       <div className="max-w-7xl mx-auto space-y-10 sm:space-y-14">
         <motion.div
           initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
@@ -506,7 +513,7 @@ function Facilities() {
 
 function GalleryPreview() {
   return (
-    <section className="py-16 sm:py-24 bg-[#f7faf8] overflow-hidden">
+    <section className="cv-auto py-16 sm:py-24 bg-[#f7faf8] overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
 
         {/* Section Heading Aligned with Home Theme */}
@@ -557,7 +564,7 @@ function GalleryPreview() {
 
 function AdmissionsCTA() {
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 bg-[#f7faf8] overflow-hidden">
+    <section className="cv-auto py-16 sm:py-24 px-4 sm:px-6 bg-[#f7faf8] overflow-hidden">
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 32 }}
@@ -567,8 +574,8 @@ function AdmissionsCTA() {
           className="relative rounded-3xl sm:rounded-[3rem] overflow-hidden bg-gradient-to-br from-[#1b4d32] via-[#0d361e] to-[#0a2b18] p-8 sm:p-14 md:p-20 text-center shadow-2xl ring-1 ring-inset ring-[#d4af37]/25"
         >
           {/* Subtle Decorative Background Element */}
-          <div className="absolute -top-40 -right-40 w-96 h-96 bg-[#d4af37] rounded-full blur-[100px] opacity-20 pointer-events-none"></div>
-          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-white rounded-full blur-[100px] opacity-10 pointer-events-none"></div>
+          <div className="absolute -top-40 -right-40 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.22)_0%,transparent_68%)] pointer-events-none"></div>
+          <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.12)_0%,transparent_68%)] pointer-events-none"></div>
 
           <div className="relative z-10 max-w-2xl mx-auto space-y-5 sm:space-y-7">
             <h2 className="font-serif text-3xl sm:text-4xl md:text-6xl text-white leading-tight break-words">
@@ -594,145 +601,81 @@ function AdmissionsCTA() {
 }
 
 function NewsAndEvents() {
-  const defaultUpcomingEvents = [
-    {
-      id: "1",
-      date: "26",
-      month: "NOV",
-      title: "Constitution Day / Social Science Association",
-      time: "09:30 AM - 12:30 PM",
-      location: "Main Auditorium",
-      category: "Activity",
+  const { data: eventsData } = useQuery({
+    queryKey: ["events"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/events/`);
+      return res.ok ? res.json() : [];
     },
-    {
-      id: "2",
-      date: "28",
-      month: "NOV",
-      title: "Inter House Cultural Festival",
-      time: "09:00 AM - 03:30 PM",
-      location: "School Grounds",
-      category: "Cultural",
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
+  const { data: latestNewsData } = useQuery({
+    queryKey: ["latest-news"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/latest-news/`);
+      return res.ok ? res.json() : [];
     },
-    {
-      id: "3",
-      date: "05",
-      month: "DEC",
-      title: "Christmas Programme & Annual Day",
-      time: "10:00 AM - 01:30 PM",
-      location: "Main Stage",
-      category: "Celebration",
-    },
-    {
-      id: "4",
-      date: "14",
-      month: "DEC",
-      title: "Half Yearly Exam Begins (I to XII)",
-      time: "09:00 AM - 12:30 PM",
-      location: "Examination Halls",
-      category: "Exam",
-    }
-  ];
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
 
-  const defaultLatestNews = [
-    {
-      id: "1",
-      title: "Brotherhood students secure top ranks in state board examinations.",
-      date: "July 12, 2026",
-      image: galleryImage,
-      tag: "Academics"
-    },
-    {
-      id: "2",
-      title: "New state-of-the-art Robotics lab inaugurated by the Principal.",
-      date: "June 28, 2026",
-      image: facilityImage2,
-      tag: "Campus"
-    }
-  ];
+  const { upcomingEvents, latestNews } = useMemo(() => {
+    const eventsList = Array.isArray(eventsData) ? eventsData : (eventsData?.results || []);
+    const mergedEvents = getMergedEvents(eventsList).filter(
+      (ev) => !ev.status || ev.status.toLowerCase() !== "draft"
+    );
 
-  const [upcomingEvents, setUpcomingEvents] = useState(defaultUpcomingEvents);
-  const [latestNews, setLatestNews] = useState(defaultLatestNews);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-  useEffect(() => {
-    fetch(`${API_BASE}/events/`)
-      .then(res => res.json())
-      .then(data => {
-        const eventsList = Array.isArray(data) ? data : (data.results || []);
-        if (eventsList.length > 0) {
-          const now = new Date();
-          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-          // Filter out past events, sort strictly chronologically ascending
-          const futureEvents = eventsList
-            .filter((ev: any) => {
-              if (!ev.event_date) return false;
-              const evDate = new Date(ev.event_date);
-              return !isNaN(evDate.getTime()) && evDate >= today;
-            })
-            .sort((a: any, b: any) => new Date(a.event_date).getTime() - new Date(b.event_date).getTime());
-
-          // Identify events for this month or next month
-          const curYear = today.getFullYear();
-          const curMonth = today.getMonth();
-          const nextMonthDate = new Date(curYear, curMonth + 1, 1);
-          const nextMonth = nextMonthDate.getMonth();
-          const nextMonthYear = nextMonthDate.getFullYear();
-
-          const monthFiltered = futureEvents.filter((ev: any) => {
-            const evDate = new Date(ev.event_date);
-            const y = evDate.getFullYear();
-            const m = evDate.getMonth();
-            return (y === curYear && m === curMonth) || (y === nextMonthYear && m === nextMonth);
-          });
-
-          // Show 3 - 4 events (prefer this month & next month; fallback to immediate upcoming)
-          const candidates = monthFiltered.length >= 3 ? monthFiltered : futureEvents;
-          const topEvents = candidates.slice(0, 4);
-
-          if (topEvents.length > 0) {
-            const mapped = topEvents.map((ev: any) => {
-              const d = new Date(ev.event_date);
-              const day = !isNaN(d.getDate()) ? String(d.getDate()).padStart(2, "0") : "15";
-              const monthStr = !isNaN(d.getMonth()) ? d.toLocaleString("en-US", { month: "short" }).toUpperCase() : "EVENT";
-              return {
-                id: String(ev.id),
-                date: day,
-                month: monthStr,
-                title: ev.title,
-                time: ev.event_time || "08:45 AM - 03:30 PM",
-                location: ev.venue || "School Campus",
-                category: ev.category || "Academic"
-              };
-            });
-            setUpcomingEvents(mapped);
-          }
+    // Strictly current date & future dates only — zero previous-date events
+    const futureEvents = mergedEvents
+      .map((ev) => ({ ev, dt: parseLocalEventDate(ev.event_date) }))
+      .filter((entry): entry is { ev: typeof entry.ev; dt: Date } => !!entry.dt && entry.dt >= today)
+      .sort((a, b) => {
+        // Featured events happening today/upcoming first, then strict chronological ascending
+        if (a.ev.is_featured !== b.ev.is_featured) {
+          return a.ev.is_featured ? -1 : 1;
         }
-      })
-      .catch(err => console.error("Error fetching live events:", err));
+        return a.dt.getTime() - b.dt.getTime();
+      });
 
-    fetch(`${API_BASE}/announcements/`)
-      .then(res => res.json())
-      .then(data => {
-        const list = Array.isArray(data) ? data : (data.results || []);
-        if (list.length > 0) {
-          const newsImages = [galleryImage, facilityImage2, facilityImage1, facilityImage3];
-          const mapped = list.slice(0, 4).map((ann: any, idx: number) => ({
-            id: String(ann.id),
-            title: ann.title,
-            date: ann.created_at ? new Date(ann.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "Recent",
-            image: newsImages[idx % newsImages.length],
-            tag: ann.alert_type || ann.priority || "Notice"
-          }));
-          setLatestNews(mapped);
-        }
-      })
-      .catch(err => console.error("Error fetching live announcements:", err));
-  }, []);
+    const mappedUpcoming = futureEvents.slice(0, 4).map(({ ev, dt }) => ({
+      id: String(ev.id),
+      date: String(dt.getDate()).padStart(2, "0"),
+      month: dt.toLocaleString("en-US", { month: "short" }).toUpperCase(),
+      title: ev.title,
+      time: ev.event_time || "08:45 AM - 03:30 PM",
+      location: ev.venue || "School Campus",
+      category: ev.is_featured ? `Featured · ${ev.category}` : (ev.category || "Academic"),
+    }));
+
+    // School Highlights / Latest News: merge Admin-managed Latest News with previously completed events,
+    // keep newest 5 sorted by date descending so adding news naturally rotates out only the oldest item.
+    const rawNews = Array.isArray(latestNewsData) ? latestNewsData : (latestNewsData?.results || []);
+    const mappedNews = getCombinedLatestNews({
+      apiLatestNews: rawNews,
+      apiEvents: eventsList,
+      includeDrafts: false,
+    })
+      .slice(0, MAX_HOME_LATEST_NEWS)
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        summary: item.summary || undefined,
+        date: item.formattedDate,
+        tag: item.category,
+      }));
+
+    return { upcomingEvents: mappedUpcoming, latestNews: mappedNews };
+  }, [eventsData, latestNewsData]);
 
   return (
-    <section className="py-16 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 relative overflow-hidden">
+    <section className="cv-auto py-16 sm:py-24 lg:py-28 bg-white px-4 sm:px-6 relative overflow-hidden">
       {/* Decorative background element */}
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-[#f7faf8] rounded-full translate-x-1/2 -translate-y-1/2 opacity-60 blur-3xl pointer-events-none"></div>
+      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-[radial-gradient(circle_at_center,rgba(247,250,248,0.85)_0%,transparent_70%)] translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 sm:gap-14">
@@ -751,40 +694,46 @@ function NewsAndEvents() {
               initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}
               className="space-y-4 sm:space-y-5"
             >
-              {upcomingEvents.map((event) => (
-                <motion.div
-                  key={event.id}
-                  variants={fadeUp}
-                >
-                  <Link
-                    to="/events"
-                    className="group flex flex-col sm:flex-row gap-4 sm:gap-6 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-[#f7faf8] border border-[#e6ece8] hover:bg-white hover:border-[#d4af37]/50 hover:shadow-xl transition-all duration-300 cursor-pointer"
+              {upcomingEvents.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-[#f7faf8] border border-[#e6ece8] text-sm text-[#526a5c]">
+                  No upcoming events scheduled from today onward. View the full Academic Calendar below for upcoming terms.
+                </div>
+              ) : (
+                upcomingEvents.map((event) => (
+                  <motion.div
+                    key={event.id}
+                    variants={fadeUp}
                   >
-                    {/* Date Badge */}
-                    <div className="shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white shadow-sm flex flex-col items-center justify-center border border-[#e6ece8] group-hover:bg-[#0a2b18] group-hover:border-[#0a2b18] transition-colors duration-300">
-                      <span className="text-xs sm:text-sm font-semibold text-[#6c8274] group-hover:text-[#d4af37] transition-colors uppercase tracking-wider">{event.month}</span>
-                      <span className="text-2xl sm:text-3xl font-serif text-[#0a2b18] group-hover:text-white transition-colors mt-0.5 sm:mt-1 tabular-nums">{event.date}</span>
-                    </div>
+                    <Link
+                      to="/events"
+                      className="group flex flex-col sm:flex-row gap-4 sm:gap-6 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-[#f7faf8] border border-[#e6ece8] hover:bg-white hover:border-[#d4af37]/50 hover:shadow-xl transition-all duration-300 cursor-pointer"
+                    >
+                      {/* Date Badge */}
+                      <div className="shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white shadow-sm flex flex-col items-center justify-center border border-[#e6ece8] group-hover:bg-[#0a2b18] group-hover:border-[#0a2b18] transition-colors duration-300">
+                        <span className="text-xs sm:text-sm font-semibold text-[#6c8274] group-hover:text-[#d4af37] transition-colors uppercase tracking-wider">{event.month}</span>
+                        <span className="text-2xl sm:text-3xl font-serif text-[#0a2b18] group-hover:text-white transition-colors mt-0.5 sm:mt-1 tabular-nums">{event.date}</span>
+                      </div>
 
-                    {/* Event Info */}
-                    <div className="flex flex-col justify-center flex-grow min-w-0">
-                      <span className="text-xs uppercase tracking-widest text-[#b58c2a] font-semibold mb-1 sm:mb-1.5">{event.category}</span>
-                      <h3 className="text-lg sm:text-xl font-serif text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors mb-2 leading-snug">{event.title}</h3>
+                      {/* Event Info */}
+                      <div className="flex flex-col justify-center flex-grow min-w-0">
+                        <span className="text-xs uppercase tracking-widest text-[#b58c2a] font-semibold mb-1 sm:mb-1.5">{event.category}</span>
+                        <h3 className="text-lg sm:text-xl font-serif text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors mb-2 leading-snug">{event.title}</h3>
 
-                      <div className="flex flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm text-[#526a5c]">
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="w-4 h-4 opacity-70 shrink-0" />
-                          <span>{event.time}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <MapPin className="w-4 h-4 opacity-70 shrink-0" />
-                          <span>{event.location}</span>
+                        <div className="flex flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm text-[#526a5c]">
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="w-4 h-4 opacity-70 shrink-0" />
+                            <span>{event.time}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4 opacity-70 shrink-0" />
+                            <span>{event.location}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
+                    </Link>
+                  </motion.div>
+                ))
+              )}
             </motion.div>
 
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="pt-2 flex flex-col sm:flex-row sm:items-center gap-4">
@@ -796,7 +745,7 @@ function NewsAndEvents() {
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
               </Link>
               <span className="text-xs text-[#6c8274] italic">
-                Showing upcoming events for this month &amp; next month
+                Showing current &amp; upcoming featured dates only
               </span>
             </motion.div>
           </div>
@@ -819,22 +768,24 @@ function NewsAndEvents() {
                 <motion.div
                   key={news.id}
                   variants={fadeUp}
-                  className="group flex gap-3.5 sm:gap-5 p-3.5 sm:p-4 rounded-2xl bg-[#f7faf8]/80 border border-[#e6ece8] hover:bg-white hover:border-[#d4af37]/45 hover:shadow-md transition-all duration-300"
+                  className="group p-4 sm:p-5 rounded-2xl bg-[#f7faf8]/80 border border-[#e6ece8] hover:bg-white hover:border-[#d4af37]/45 hover:shadow-md transition-all duration-300"
                 >
-                  <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl sm:rounded-2xl overflow-hidden shadow-sm">
-                    <img src={news.image} alt={news.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700" />
-                  </div>
                   <div className="flex flex-col justify-center min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1.5 sm:mb-2">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
                       <span className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-[#1b4d32] bg-white border border-[#e6ece8] px-2.5 py-0.5 rounded-md">{news.tag}</span>
                       <span className="text-[11px] sm:text-xs text-[#6c8274] flex items-center gap-1">
                         <Calendar className="w-3 h-3 shrink-0" />
                         {news.date}
                       </span>
                     </div>
-                    <h3 className="text-base sm:text-lg font-medium text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors leading-snug line-clamp-2">
+                    <h3 className="text-base sm:text-lg font-medium text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors leading-snug">
                       {news.title}
                     </h3>
+                    {news.summary && (
+                      <p className="text-xs sm:text-sm text-[#526a5c] font-light leading-relaxed mt-1.5 line-clamp-2">
+                        {news.summary}
+                      </p>
+                    )}
                   </div>
                 </motion.div>
               ))}

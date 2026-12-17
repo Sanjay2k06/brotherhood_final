@@ -4,6 +4,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.connection import get_db
 from app.core.dependencies import require_editor_or_above
+from app.core.rate_limit import rate_limit
 from app.admissions.schemas import AdmissionQueryCreate, AdmissionQueryUpdate, AdmissionQueryOut
 from app.admissions.services import AdmissionService
 from app.auth.models import User
@@ -43,7 +44,12 @@ async def get_query(
     service = AdmissionService(db)
     return await service.get_by_id(id)
 
-@router.post("/", response_model=AdmissionQueryOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=AdmissionQueryOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("public_admissions", limit=10, window_seconds=60))],
+)
 async def create_query(
     payload: AdmissionQueryCreate, 
     db: AsyncSession = Depends(get_db)

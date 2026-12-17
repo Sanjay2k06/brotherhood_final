@@ -79,7 +79,9 @@ class CareerService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Applications for this vacancy are currently closed."
             )
-        return await self.app_repo.create(payload.model_dump())
+        data = payload.model_dump()
+        data["status"] = "New"
+        return await self.app_repo.create(data)
 
     async def update_application(self, application_id: uuid.UUID, payload: JobApplicationUpdate, user_id: uuid.UUID) -> JobApplication:
         item = await self.get_application_by_id(application_id)

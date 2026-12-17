@@ -1,26 +1,34 @@
 import uuid
 from typing import Optional
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
 
-class ContactMessageBase(BaseModel):
-    name: str
-    email: Optional[EmailStr] = None
-    phone: str
-    subject: Optional[str] = None
-    message: str
-    status: str = "Pending"
 
-class ContactMessageCreate(ContactMessageBase):
-    pass
+class ContactMessageBase(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    email: Optional[EmailStr] = None
+    phone: str = Field(..., min_length=6, max_length=32)
+    subject: Optional[str] = Field(default=None, max_length=200)
+    message: str = Field(..., min_length=1, max_length=3000)
+    status: str = Field(default="Pending", max_length=40)
+
+
+class ContactMessageCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    email: Optional[EmailStr] = None
+    phone: str = Field(..., min_length=6, max_length=32)
+    subject: Optional[str] = Field(default=None, max_length=200)
+    message: str = Field(..., min_length=1, max_length=3000)
+
 
 class ContactMessageUpdate(BaseModel):
-    name: Optional[str] = None
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     email: Optional[EmailStr] = None
-    phone: Optional[str] = None
-    subject: Optional[str] = None
-    message: Optional[str] = None
-    status: Optional[str] = None
+    phone: Optional[str] = Field(default=None, min_length=6, max_length=32)
+    subject: Optional[str] = Field(default=None, max_length=200)
+    message: Optional[str] = Field(default=None, min_length=1, max_length=3000)
+    status: Optional[str] = Field(default=None, max_length=40)
+
 
 class ContactMessageOut(ContactMessageBase):
     id: uuid.UUID

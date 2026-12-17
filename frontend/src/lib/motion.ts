@@ -15,25 +15,22 @@ export const springEase = [0.17, 0.67, 0.83, 0.67] as const; // Gentle spring-li
 export const pageTransitionVariants: Variants = {
   initial: {
     opacity: 0,
-    y: 20,
-    filter: "blur(4px)",
+    y: 16,
   },
   animate: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
     transition: {
-      duration: 0.6,
+      duration: 0.45,
       ease: premiumEase,
-      staggerChildren: 0.1,
+      staggerChildren: 0.08,
     },
   },
   exit: {
     opacity: 0,
-    y: -20,
-    filter: "blur(4px)",
+    y: -12,
     transition: {
-      duration: 0.4,
+      duration: 0.28,
       ease: premiumEase,
     },
   },

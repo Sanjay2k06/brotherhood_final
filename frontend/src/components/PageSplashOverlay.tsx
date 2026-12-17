@@ -5,11 +5,16 @@ import crestLogo from "../images/brotherhoodtitle.jpg";
 
 interface PageSplashOverlayProps {
   pathname: string;
+  onVisibilityChange?: (visible: boolean) => void;
 }
 
-export function PageSplashOverlay({ pathname }: PageSplashOverlayProps) {
+export function PageSplashOverlay({ pathname, onVisibilityChange }: PageSplashOverlayProps) {
   const [visible, setVisible] = useState(false);
   const [meta, setMeta] = useState(() => getRouteSplashMeta(pathname));
+
+  useEffect(() => {
+    onVisibilityChange?.(visible);
+  }, [visible, onVisibilityChange]);
 
   useEffect(() => {
     if (pathname.startsWith("/admin")) {
@@ -58,7 +63,7 @@ export function PageSplashOverlay({ pathname }: PageSplashOverlayProps) {
           onClick={() => setVisible(false)}
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#05140b] px-6 text-center cursor-pointer select-none overflow-hidden"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#05140b] px-6 text-center cursor-pointer select-none overflow-hidden"
         >
           {/* Ambient radial glow */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.16)_0%,rgba(27,77,50,0.22)_38%,transparent_72%)] pointer-events-none" />

@@ -13,6 +13,8 @@ export function SiteFooter() {
           src={footerBgImg}
           alt=""
           aria-hidden="true"
+          loading="lazy"
+          decoding="async"
           style={{ opacity: 0.16 }}
           className="w-full h-full object-cover object-center"
         />
@@ -73,7 +75,7 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
-      <div className="relative z-10 border-t border-[#2d0851]/15 bg-white/80 backdrop-blur-xs">
+      <div className="relative z-10 border-t border-[#2d0851]/15 bg-white/88">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row justify-between items-center gap-2 text-sm font-semibold text-[#2d0851]/85 text-center md:text-left">
           <p>© {new Date().getFullYear()} Brotherhood Matriculation Higher Secondary School. All rights reserved.</p>
           <p>Designed by School Technology Team</p>

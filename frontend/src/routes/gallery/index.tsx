@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { PageHeader } from "@/components/PageHeader";
 import {
@@ -32,7 +32,16 @@ import fruitsDay3 from "../../images/gallery photos/fruitsdayy.jpeg";
 import yellowDay from "../../images/gallery photos/yellow day.jpeg";
 import worldFoodDay from "../../images/gallery photos/world foodday.jpeg";
 import { API_BASE } from "@/config";
-import { getMergedGalleryFolders, toFolderId, resolveGalleryImageSrc } from "@/lib/galleryData";
+import {
+  buildGalleryTree,
+  extractGalleryConfigFromPages,
+  getFolderCoverSrc,
+  GalleryFolderItem,
+  resolveGalleryImageSrc,
+  splitFolderPath,
+  FOLDER_PATH_SEP,
+  toFolderId,
+} from "@/lib/galleryData";
 
 export const Route = createFileRoute("/gallery/")({
   head: () => ({
@@ -48,230 +57,10 @@ export const Route = createFileRoute("/gallery/")({
   component: GalleryIndexPage,
 });
 
-interface GalleryPhoto {
-  src: string;
-  title: string;
-  desc: string;
-  folderId: string;
-  folderName: string;
-  date: string;
-}
-
-interface GalleryFolder {
-  id: string;
-  name: string;
-  description: string;
-  date: string;
-  photos: GalleryPhoto[];
-}
-
 function GalleryIndexPage() {
-  // Folder data definition strictly using only the 16 photos from gallery photos
-  const folders: GalleryFolder[] = [
-    {
-      id: "christmas-celebration",
-      name: "Christmas Celebration",
-      description: "Annual Christmas Pageant, Choral Presentations & Nativity Celebrations",
-      date: "December",
-      photos: [
-        {
-          src: christmasProg1,
-          title: "Annual Christmas Pageant & Choral Performance",
-          desc: "Students and choir ensemble presenting traditional Christmas carols, drama, and festive goodwill.",
-          folderId: "christmas-celebration",
-          folderName: "Christmas Celebration",
-          date: "December 2021",
-        },
-        {
-          src: christmasProg2,
-          title: "Nativity Presentation & Carol Recital",
-          desc: "Joyful celebration of Brotherhood unity, student music, and holiday messages.",
-          folderId: "christmas-celebration",
-          folderName: "Christmas Celebration",
-          date: "December 2021",
-        },
-      ],
-    },
-    {
-      id: "pongal-celebration",
-      name: "Pongal Celebration",
-      description: "Traditional Tamil Harvest Festival, Cultural Attire & Festive Unity",
-      date: "January",
-      photos: [
-        {
-          src: pongal1,
-          title: "Traditional Pongal Harvest Gathering",
-          desc: "Faculty and students in traditional attire celebrating the harvest festival with thanksgiving.",
-          folderId: "pongal-celebration",
-          folderName: "Pongal Celebration",
-          date: "January 2022",
-        },
-        {
-          src: pongal2,
-          title: "Pongal Cultural Festivities & Kolam",
-          desc: "Campus cultural displays, music, and community joy commemorating Tamil heritage.",
-          folderId: "pongal-celebration",
-          folderName: "Pongal Celebration",
-          date: "January 2022",
-        },
-      ],
-    },
-    {
-      id: "investiture-ceremony",
-      name: "Investiture Ceremony",
-      description: "Student Council Oath of Office, Badge Investiture & Leadership Installation",
-      date: "February",
-      photos: [
-        {
-          src: investiture1,
-          title: "Badge Investiture & Leadership Pledge",
-          desc: "Student council office bearers receiving their badges and swearing loyalty to the institution.",
-          folderId: "investiture-ceremony",
-          folderName: "Investiture Ceremony",
-          date: "February 2022",
-        },
-        {
-          src: investiture2,
-          title: "Student Council Oath of Office",
-          desc: "Elected prefects and captains pledging to uphold school values, leadership, and discipline.",
-          folderId: "investiture-ceremony",
-          folderName: "Investiture Ceremony",
-          date: "April 2022",
-        },
-      ],
-    },
-    {
-      id: "fruits-day",
-      name: "Fruits Day Celebration",
-      description: "Primary and Kindergarten Fresh Fruit Exhibition, Nutrition Awareness & Tasting",
-      date: "April",
-      photos: [
-        {
-          src: fruitsDay1,
-          title: "Primary Section Fruits Day Celebration",
-          desc: "Primary students learning healthy dietary habits, nutrition values, and fruit identification.",
-          folderId: "fruits-day",
-          folderName: "Fruits Day Celebration",
-          date: "April 2022",
-        },
-        {
-          src: fruitsDay2,
-          title: "Fresh Fruits Exhibition & Display",
-          desc: "Hands-on exhibition promoting fresh fruits, vitamin nutrition, and healthy living.",
-          folderId: "fruits-day",
-          folderName: "Fruits Day Celebration",
-          date: "April 2022",
-        },
-        {
-          src: fruitsDay3,
-          title: "Kindergarten Fruit Carnival",
-          desc: "Creative sensory learning and vibrant colorful fruit baskets for kindergarteners.",
-          folderId: "fruits-day",
-          folderName: "Fruits Day Celebration",
-          date: "April 2022",
-        },
-      ],
-    },
-    {
-      id: "road-safety",
-      name: "Road Safety Programme",
-      description: "Road Safety Patrol (RSP) Drills & Civic Traffic Awareness Demonstration",
-      date: "April",
-      photos: [
-        {
-          src: roadSafety1,
-          title: "Road Safety Patrol Demonstration",
-          desc: "RSP cadets demonstrating traffic signals, pedestrian crossing etiquette, and road vigilance.",
-          folderId: "road-safety",
-          folderName: "Road Safety Programme",
-          date: "April 2022",
-        },
-        {
-          src: roadSafety2,
-          title: "Traffic Awareness & Safety Campaign",
-          desc: "Cadet parade and safety drills along the East Coast Road neighborhood.",
-          folderId: "road-safety",
-          folderName: "Road Safety Programme",
-          date: "April 2022",
-        },
-      ],
-    },
-    {
-      id: "welcome-back",
-      name: "Welcome Back to School",
-      description: "Reopening Day Greetings, Student Welcoming & Assembly",
-      date: "April",
-      photos: [
-        {
-          src: welcomeSchool1,
-          title: "School Reopening Day Welcome",
-          desc: "Students returning enthusiastically to classrooms, laboratories, and friends.",
-          folderId: "welcome-back",
-          folderName: "Welcome Back to School",
-          date: "April 2022",
-        },
-        {
-          src: welcomeSchool2,
-          title: "Campus Reopening Morning Assembly",
-          desc: "Staff warmly welcoming students back for the commencement of the academic term.",
-          folderId: "welcome-back",
-          folderName: "Welcome Back to School",
-          date: "April 2022",
-        },
-      ],
-    },
-    {
-      id: "founders-day",
-      name: "Founder's Day",
-      description: "Founder's Day Commemoration & Thanksgiving Gathering",
-      date: "April",
-      photos: [
-        {
-          src: foundersDay,
-          title: "Founder's Day Commemoration",
-          desc: "Honoring Founder Rev. M. Anton Cruz and celebrating decades of school legacy and service.",
-          folderId: "founders-day",
-          folderName: "Founder's Day",
-          date: "April 2022",
-        },
-      ],
-    },
-    {
-      id: "yellow-day",
-      name: "Yellow Day Celebration",
-      description: "Kindergarten Color Recognition & Sensory Learning Festivities",
-      date: "April",
-      photos: [
-        {
-          src: yellowDay,
-          title: "Kindergarten Yellow Day Celebration",
-          desc: "Little learners exploring sunshine yellow colors, craft activities, and joyful games.",
-          folderId: "yellow-day",
-          folderName: "Yellow Day Celebration",
-          date: "April 2022",
-        },
-      ],
-    },
-    {
-      id: "world-food-day",
-      name: "World Food Day",
-      description: "World Food Day Assembly, Nutrition Awareness & Gratitude",
-      date: "April",
-      photos: [
-        {
-          src: worldFoodDay,
-          title: "World Food Day Observance",
-          desc: "Teaching students the value of food sharing, nourishment awareness, and mindful consumption.",
-          folderId: "world-food-day",
-          folderName: "World Food Day",
-          date: "April 2022",
-        },
-      ],
-    },
-  ];
-
-  // Active folder state: null means root folders view, or specific folder id
+  // Active folder state: null means root folders view, or specific folder id (root or nested subfolder)
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const gallerySectionRef = useRef<HTMLElement | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const [apiPhotos, setApiPhotos] = useState<any[]>([]);
@@ -299,31 +88,35 @@ function GalleryIndexPage() {
 
   useEffect(() => {
     setMounted(true);
-    fetch(`${API_BASE}/gallery-images/`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setApiPhotos(data);
-        }
-      })
-      .catch(() => {});
+    Promise.all([
+      fetch(`${API_BASE}/gallery-images/`).then((res) => (res.ok ? res.json() : [])).catch(() => []),
+      fetch(`${API_BASE}/pages/`).then((res) => (res.ok ? res.json() : [])).catch(() => []),
+    ]).then(([imagesData, pagesData]) => {
+      if (Array.isArray(imagesData) && imagesData.length > 0) {
+        setApiPhotos(imagesData);
+      }
+      const cfg = extractGalleryConfigFromPages(pagesData);
+      if (Object.keys(cfg.customFolderMeta).length > 0) {
+        setCustomFolderMeta((prev) => ({ ...cfg.customFolderMeta, ...prev }));
+      }
+      if (cfg.deletedFolderIds.length > 0) {
+        setDeletedFolderIds((prev) => Array.from(new Set([...cfg.deletedFolderIds, ...prev])));
+      }
+      if (cfg.deletedPhotoIds.length > 0) {
+        setDeletedPhotoIds((prev) => Array.from(new Set([...cfg.deletedPhotoIds, ...prev])));
+      }
+    });
   }, []);
 
-  const isDeleted = (name: string, id: string) => {
-    return deletedFolderIds.some(
-      (d) =>
-        d.toLowerCase().trim() === name.toLowerCase().trim() ||
-        d.toLowerCase().trim() === id.toLowerCase().trim()
-    );
-  };
-
-  // Build complete list of folders
-  const allFolders: GalleryFolder[] = getMergedGalleryFolders(
+  // Build hierarchical + standalone folders tree
+  const galleryTree = buildGalleryTree(
     apiPhotos,
     deletedFolderIds,
     customFolderMeta,
     deletedPhotoIds
-  ) as GalleryFolder[];
+  );
+  const rootFolders: GalleryFolderItem[] = galleryTree.rootFolders;
+  const allFolders: GalleryFolderItem[] = galleryTree.allFolders;
 
   // Lock body scroll when lightbox viewer is open
   useEffect(() => {
@@ -350,16 +143,30 @@ function GalleryIndexPage() {
     }
   }, [lightboxIndex !== null]);
 
-  // URL search param check on mount for direct folder linking (e.g. ?folder=christmas-celebration)
+  // URL search param check on mount & popstate sync for direct folder linking
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window === "undefined") return;
+    const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
-      const folderParam = params.get("folder");
-      if (folderParam) {
-        setActiveFolderId(folderParam);
-      }
-    }
+      setActiveFolderId(params.get("folder"));
+      setLightboxIndex(null);
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
   }, []);
+
+  const scrollToGalleryBrowser = () => {
+    if (typeof window === "undefined") return;
+    const doScroll = () => {
+      if (gallerySectionRef.current) {
+        const y = gallerySectionRef.current.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
+    };
+    requestAnimationFrame(doScroll);
+    window.setTimeout(doScroll, 80);
+  };
 
   const selectFolder = (id: string | null) => {
     setActiveFolderId(id);
@@ -373,11 +180,30 @@ function GalleryIndexPage() {
       }
       window.history.pushState({}, "", url.toString());
     }
+    scrollToGalleryBrowser();
   };
 
-  // Determine current active folder and photos to display
-  const activeFolder = allFolders.find((f) => f.id === activeFolderId);
+  // Determine current active folder, parent breadcrumbs, subfolders, and photos to display
+  const activeFolder = activeFolderId
+    ? allFolders.find(
+        (f) =>
+          f.id.toLowerCase() === activeFolderId.toLowerCase() ||
+          toFolderId(f.path) === activeFolderId.toLowerCase()
+      ) || null
+    : null;
+  const activeSubfolders: GalleryFolderItem[] = activeFolder?.subfolders || [];
   const displayedPhotos = activeFolder ? activeFolder.photos : [];
+  const parentFolder = activeFolder?.parentPath
+    ? galleryTree.folderByPath.get(activeFolder.parentPath.toLowerCase()) || null
+    : null;
+  const breadcrumbFolders: GalleryFolderItem[] = activeFolder
+    ? splitFolderPath(activeFolder.path)
+        .map((_, idx, arr) =>
+          galleryTree.folderByPath.get(arr.slice(0, idx + 1).join(FOLDER_PATH_SEP).toLowerCase())
+        )
+        .filter((f): f is GalleryFolderItem => Boolean(f))
+    : [];
+  const quickJumpFolders = parentFolder ? parentFolder.subfolders || [] : rootFolders;
 
   const closeLightbox = (e?: React.MouseEvent | React.TouchEvent) => {
     e?.preventDefault();
@@ -429,13 +255,17 @@ function GalleryIndexPage() {
         subtitle="Explore authentic photographic archives of Brotherhood School events, investiture ceremonies, and cultural celebrations."
       />
 
-      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 relative bg-white border-b border-[#e2e8f0]">
+      <section
+        id="gallery-browser"
+        ref={gallerySectionRef}
+        className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 relative bg-white border-b border-[#e2e8f0] scroll-mt-24"
+      >
         <div className="max-w-7xl mx-auto space-y-10">
 
           {/* Top Breadcrumb & Navigation Bar (Always visible) */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#e2e8f0]/80">
             {/* Breadcrumb Path */}
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold uppercase tracking-wider">
               <button
                 onClick={() => selectFolder(null)}
                 className={`flex items-center gap-2 transition-colors ${
@@ -448,38 +278,62 @@ function GalleryIndexPage() {
                 <span>Event Folders</span>
               </button>
 
-              {activeFolder && (
-                <>
-                  <span className="text-[#a0aec0]">/</span>
-                  <div className="flex items-center gap-1.5 text-[#0a2b18] font-bold">
-                    <FolderOpen className="w-4 h-4 text-[#d4af37]" />
-                    <span>{activeFolder.name}</span>
+              {breadcrumbFolders.map((crumb, cIdx) => {
+                const isLast = cIdx === breadcrumbFolders.length - 1;
+                return (
+                  <div key={crumb.id} className="flex items-center gap-2">
+                    <span className="text-[#a0aec0]">/</span>
+                    {isLast ? (
+                      <div className="flex items-center gap-1.5 text-[#0a2b18] font-bold">
+                        <FolderOpen className="w-4 h-4 text-[#d4af37]" />
+                        <span>{crumb.name}</span>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => selectFolder(crumb.id)}
+                        className="flex items-center gap-1.5 text-[#6c8274] hover:text-[#0a2b18] transition-colors"
+                      >
+                        <Folder className="w-4 h-4 text-[#d4af37]" />
+                        <span>{crumb.name}</span>
+                      </button>
+                    )}
                   </div>
-                </>
-              )}
+                );
+              })}
             </div>
 
             {/* Quick Action Button */}
-            {activeFolderId !== null && (
-              <button
-                onClick={() => selectFolder(null)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4af37]/40 text-[#0a2b18] bg-[#f7faf8] hover:bg-[#0a2b18] hover:text-white transition-all text-xs uppercase font-bold tracking-wider shadow-xs"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to All Folders</span>
-              </button>
+            {activeFolder && (
+              <div className="flex items-center gap-2">
+                {parentFolder && (
+                  <button
+                    onClick={() => selectFolder(parentFolder.id)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4af37]/40 text-[#0a2b18] bg-[#f7faf8] hover:bg-[#0a2b18] hover:text-white transition-all text-xs uppercase font-bold tracking-wider shadow-xs"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back to {parentFolder.name}</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => selectFolder(null)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4af37]/40 text-[#0a2b18] bg-[#f7faf8] hover:bg-[#0a2b18] hover:text-white transition-all text-xs uppercase font-bold tracking-wider shadow-xs"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>All Folders</span>
+                </button>
+              </div>
             )}
           </div>
 
-          {/* VIEW MODE 1: ROOT FOLDERS DIRECTORY (Not in card size) */}
-          {activeFolderId === null && (
+          {/* VIEW MODE 1: ROOT FOLDERS DIRECTORY */}
+          {activeFolder === null && (
             <div className="space-y-10">
               {/* Introduction Header */}
               <div className="max-w-3xl mx-auto text-center space-y-3">
                 <div className="inline-flex items-center justify-center gap-3">
                   <div className="w-8 h-[1px] bg-[#d4af37]"></div>
                   <span className="text-[#d4af37] uppercase tracking-[0.2em] text-xs font-bold">
-                    Directory of Archives • {allFolders.length} Folders
+                    Directory of Archives • {rootFolders.length} Folders
                   </span>
                   <div className="w-8 h-[1px] bg-[#d4af37]"></div>
                 </div>
@@ -489,13 +343,16 @@ function GalleryIndexPage() {
                 </h2>
 
                 <p className="text-[#6c8274] font-light text-sm sm:text-base leading-relaxed">
-                  Click any folder below to step inside and view its photographic collection.
+                  Open an event folder to explore year-wise albums or step directly into celebration photo collections.
                 </p>
               </div>
 
               {/* Folders Directory: Card View with Cover Image */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-6xl mx-auto">
-                {allFolders.map((folder, idx) => (
+                {rootFolders.map((folder, idx) => {
+                  const subCount = (folder.subfolders || []).length;
+                  const totalPhotos = folder.totalPhotosCount ?? folder.photos.length;
+                  return (
                   <motion.div
                     key={folder.id}
                     initial={{ opacity: 0, y: 20 }}
@@ -507,7 +364,7 @@ function GalleryIndexPage() {
                     {/* Cover Image Frame */}
                     <div className="relative aspect-[16/10] overflow-hidden bg-[#06180d]">
                       <img
-                        src={resolveGalleryImageSrc(folder.photos[0]?.src || "")}
+                        src={getFolderCoverSrc(folder)}
                         alt={folder.name}
                         loading="lazy"
                         decoding="async"
@@ -520,11 +377,17 @@ function GalleryIndexPage() {
                       {/* Gradient overlay on image */}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/80 via-transparent to-transparent pointer-events-none" />
 
-                      {/* Photo Count Badge on top of image */}
-                      <div className="absolute top-3.5 left-3.5 z-10">
+                      {/* Count Badge on top of image */}
+                      <div className="absolute top-3.5 left-3.5 z-10 flex flex-wrap gap-1.5">
+                        {subCount > 0 && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#d4af37] text-[#05140b] shadow-sm">
+                            <FolderOpen className="w-3.5 h-3.5" />
+                            <span>{subCount} {subCount === 1 ? "Subfolder" : "Subfolders"}</span>
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#0a2b18]/85 text-[#d4af37] border border-[#d4af37]/40 backdrop-blur-md shadow-sm">
                           <Folder className="w-3.5 h-3.5 text-[#d4af37]" />
-                          <span>{folder.photos.length} {folder.photos.length === 1 ? "Photo" : "Photos"}</span>
+                          <span>{totalPhotos} {totalPhotos === 1 ? "Photo" : "Photos"}</span>
                         </span>
                       </div>
                     </div>
@@ -543,7 +406,9 @@ function GalleryIndexPage() {
                       {/* Card Footer with Open Button */}
                       <div className="flex items-center justify-between pt-3 border-t border-[#e2e8f0]/80">
                         <span className="text-xs font-semibold text-[#6c8274]">
-                          {folder.photos.length} {folder.photos.length === 1 ? "Photo" : "Photos"}
+                          {subCount > 0
+                            ? `${subCount} ${subCount === 1 ? "Album" : "Albums"} • ${totalPhotos} ${totalPhotos === 1 ? "Photo" : "Photos"}`
+                            : `${totalPhotos} ${totalPhotos === 1 ? "Photo" : "Photos"}`}
                         </span>
 
                         <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider group-hover:bg-[#d4af37] group-hover:text-[#0a2b18] transition-colors shadow-xs">
@@ -553,34 +418,105 @@ function GalleryIndexPage() {
                       </div>
                     </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
 
-          {/* VIEW MODE 2: INSIDE A FOLDER (Displays photos of the selected celebration) */}
-          {activeFolderId !== null && activeFolder && (
-            <div className="space-y-10">
-              {/* Folder Banner Header */}
+          {/* VIEW MODE 2: INSIDE A FOLDER (Displays subfolders and/or photos of the selected celebration) */}
+          {activeFolder && (
+            <div className="space-y-8">
+              {/* Subfolders first when inside a parent event folder like Annual Day */}
+              {activeSubfolders.length > 0 && (
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-bold text-[#d4af37]">
+                        <FolderOpen className="w-4 h-4" />
+                        <span>{activeFolder.name} • {activeSubfolders.length} {activeSubfolders.length === 1 ? "Folder" : "Folders"}</span>
+                      </div>
+                      <h2 className="font-serif text-2xl sm:text-3xl text-[#0a2b18]">
+                        Folders Inside <span className="italic text-[#1b4d32]">{activeFolder.name}</span>
+                      </h2>
+                      <p className="text-xs sm:text-sm text-[#6c8274]">
+                        {activeFolder.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                    {activeSubfolders.map((sub, sIdx) => (
+                      <motion.div
+                        key={sub.id}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, delay: sIdx * 0.05 }}
+                        onClick={() => selectFolder(sub.id)}
+                        className="rounded-2xl sm:rounded-3xl border border-[#e2e8f0] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#d4af37]/60 hover:-translate-y-1 transition-all duration-300 group cursor-pointer flex flex-col"
+                      >
+                        <div className="relative aspect-[16/10] overflow-hidden bg-[#06180d]">
+                          <img
+                            src={getFolderCoverSrc(sub)}
+                            alt={sub.name}
+                            loading="lazy"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.src = christmasProg1;
+                            }}
+                            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/80 via-transparent to-transparent pointer-events-none" />
+                          <div className="absolute top-3.5 left-3.5 z-10">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#0a2b18]/85 text-[#d4af37] border border-[#d4af37]/40 backdrop-blur-md">
+                              <Folder className="w-3.5 h-3.5 text-[#d4af37]" />
+                              <span>{sub.photos.length} {sub.photos.length === 1 ? "Photo" : "Photos"}</span>
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-5 flex flex-col flex-1 justify-between gap-3">
+                          <div>
+                            <h4 className="font-serif text-lg font-bold text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors">
+                              {sub.name}
+                            </h4>
+                            <p className="text-xs text-[#718096] font-light line-clamp-2 mt-1">
+                              {sub.description}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between pt-3 border-t border-[#e2e8f0]/80">
+                            <span className="text-xs font-semibold text-[#6c8274]">{sub.date}</span>
+                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider group-hover:bg-[#d4af37] group-hover:text-[#0a2b18] transition-colors">
+                              <span>Open Album</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Folder Banner Header (compact when viewing photos inside an album, or switcher below subfolders) */}
+              {(activeSubfolders.length === 0 || displayedPhotos.length > 0) && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
-                className="rounded-3xl border border-[#e2e8f0] bg-gradient-to-br from-[#0a2b18] to-[#123822] text-white p-6 sm:p-8 md:p-10 relative overflow-hidden shadow-lg"
+                className="rounded-3xl border border-[#e2e8f0] bg-gradient-to-br from-[#0a2b18] to-[#123822] text-white p-6 sm:p-8 relative overflow-hidden shadow-lg"
               >
                 {/* Background ambient gold halo */}
                 <div className="absolute top-0 right-0 w-80 h-80 bg-[#d4af37]/15 rounded-full blur-3xl pointer-events-none"></div>
 
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div className="space-y-3">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#d4af37] text-xs uppercase tracking-widest font-bold">
+                  <div className="space-y-2.5">
+                    <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#d4af37] text-xs uppercase tracking-widest font-bold">
                       <FolderOpen className="w-3.5 h-3.5 text-[#d4af37]" />
-                      <span>Celebration Folder</span>
+                      <span>{activeFolder.parentPath || "Celebration Folder"}</span>
                       <span>•</span>
                       <span>{displayedPhotos.length} {displayedPhotos.length === 1 ? "Photograph" : "Photographs"}</span>
                     </div>
 
-                    <h2 className="font-serif text-2xl sm:text-3xl md:text-4xl text-white font-normal">
+                    <h2 className="font-serif text-2xl sm:text-3xl text-white font-normal">
                       {activeFolder.name}
                     </h2>
 
@@ -590,39 +526,41 @@ function GalleryIndexPage() {
                   </div>
 
                   {/* Back button inside banner */}
-                  <div className="shrink-0">
+                  <div className="shrink-0 flex flex-wrap gap-2">
                     <button
-                      onClick={() => selectFolder(null)}
+                      onClick={() => selectFolder(parentFolder ? parentFolder.id : null)}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#d4af37] text-[#0a2b18] hover:bg-white hover:text-[#0a2b18] transition-all font-bold text-xs uppercase tracking-wider shadow-md"
                     >
                       <ArrowLeft className="w-4 h-4" />
-                      <span>Back to Folders</span>
+                      <span>{parentFolder ? `Back to ${parentFolder.name}` : "Back to Folders"}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Quick Folder Switcher Strip */}
-                <div className="mt-8 pt-6 border-t border-white/15 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                <div className="mt-6 pt-5 border-t border-white/15 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                   <span className="text-[11px] uppercase tracking-wider font-semibold text-white/60 shrink-0 mr-1">
-                    Quick Jump:
+                    {parentFolder ? `${parentFolder.name} Albums:` : "Quick Jump:"}
                   </span>
-                  {folders.map((f) => (
+                  {quickJumpFolders.map((f) => (
                     <button
                       key={f.id}
                       onClick={() => selectFolder(f.id)}
                       className={`px-3 py-1 rounded-full text-xs shrink-0 transition-all ${
-                        activeFolderId === f.id
+                        activeFolder.id === f.id
                           ? "bg-white text-[#0a2b18] font-bold shadow-xs"
                           : "bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
                       }`}
                     >
-                      {f.name} ({f.photos.length})
+                      {f.name} ({f.totalPhotosCount ?? f.photos.length})
                     </button>
                   ))}
                 </div>
               </motion.div>
+              )}
 
               {/* Photos Grid of the Current Folder */}
+              {displayedPhotos.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
                 <AnimatePresence mode="popLayout">
                   {displayedPhotos.map((photo, i) => (
@@ -679,6 +617,11 @@ function GalleryIndexPage() {
                   ))}
                 </AnimatePresence>
               </div>
+              ) : activeSubfolders.length === 0 ? (
+                <div className="text-center py-16 bg-[#f7faf8] border border-dashed border-[#e2e8f0] rounded-3xl text-[#6c8274] text-sm">
+                  Photographs for <strong>{activeFolder.name}</strong> will be uploaded soon.
+                </div>
+              ) : null}
             </div>
           )}
 
@@ -694,7 +637,7 @@ function GalleryIndexPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25 }}
-              className="fixed inset-0 z-[999999] bg-[#030905]/98 backdrop-blur-2xl flex flex-col justify-between overflow-hidden select-none"
+              className="fixed inset-0 z-[999999] bg-[#030905]/96 flex flex-col justify-between overflow-hidden select-none"
               onClick={closeLightbox}
             >
               {/* Top Navigation Bar of Viewer */}

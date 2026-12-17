@@ -2,6 +2,8 @@
 .env
 *.env
 backend/.env
+.dev_secret
+backend/.dev_secret
 
 # Python
 __pycache__/
@@ -32,9 +34,15 @@ wheels/
 # Database
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 *.db.backup
 backend/*.db
+backend/*.db-shm
+backend/*.db-wal
 backend/*.db.backup
+backend/uploads/
+backend/.pytest_cache/
 
 # Scratch scripts
 backend/scratch/

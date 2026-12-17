@@ -1,9 +1,11 @@
 import uuid
+from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, status, HTTPException
-from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.connection import get_db
 from app.core.dependencies import require_editor_or_above
+from app.core.rate_limit import rate_limit
+from app.core.validators import validate_safe_http_url
 from app.careers.schemas import (
     VacancyCreate, VacancyUpdate, VacancyOut,
     JobApplicationCreate, JobApplicationUpdate, JobApplicationOut
@@ -80,7 +82,12 @@ async def get_application(
     service = CareerService(db)
     return await service.get_application_by_id(id)
 
-@application_router.post("/", response_model=JobApplicationOut, status_code=status.HTTP_201_CREATED)
+@application_router.post(
+    "/",
+    response_model=JobApplicationOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("public_job_app", limit=10, window_seconds=60))],
+)
 async def submit_application(
     payload: JobApplicationCreate, 
     db: AsyncSession = Depends(get_db)
@@ -109,15 +116,31 @@ async def delete_application(
 
 @application_router.get("/{id}/download/")
 async def download_resume(
-    id: uuid.UUID, 
+    id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_editor_or_above)
+    current_user: User = Depends(require_editor_or_above),
 ):
     service = CareerService(db)
     application = await service.get_application_by_id(id)
     if not application.resume:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
-            detail="Resume not uploaded for this application."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Resume not uploaded for this application.",
         )
-    return RedirectResponse(url=application.resume)
+    try:
+        safe_url = validate_safe_http_url(application.resume, allow_data_image=False)
+    except ValueError:
+        safe_url = None
+    if not safe_url:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Resume URL is invalid or uses a disallowed scheme.",
+        )
+    parsed = urlparse(safe_url)
+    # Prevent open-redirect phishing by returning verified URL JSON rather than blind 307 redirect
+    if parsed.scheme and parsed.scheme not in {"http", "https"}:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unsupported resume URL scheme.",
+        )
+    return {"resume_url": safe_url}

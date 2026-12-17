@@ -1,3 +1,31 @@
+export const PRIMARY_CLASS_OPTIONS = ["Std I", "Std II", "Std III", "Std IV", "Std V"] as const;
+export const SECONDARY_CLASS_OPTIONS = [
+  "Std VI",
+  "Std VII",
+  "Std VIII",
+  "Std IX",
+  "Std X",
+  "XI - A",
+  "XI - B",
+  "XI - C",
+  "XII - A",
+  "XII - B",
+  "XII - C",
+] as const;
+
+export function getClassOptionsForWing(wing?: string): readonly string[] {
+  return (wing || "").toLowerCase() === "primary"
+    ? PRIMARY_CLASS_OPTIONS
+    : SECONDARY_CLASS_OPTIONS;
+}
+
+export function normalizeClassForWing(cls: string | undefined, wing?: string): string {
+  const options = getClassOptionsForWing(wing);
+  const raw = (cls || "").replace(/^class\s+/i, "").trim();
+  const matched = options.find((opt) => opt.toLowerCase() === raw.toLowerCase());
+  return matched || options[options.length - 1];
+}
+
 export interface SchoolHouseItem {
   id: string | number;
   name: string;
@@ -207,11 +235,11 @@ export function getMergedHouses(apiHouses?: any[]): SchoolHouseItem[] {
         color_code: apiItem.color_code || existing?.color_code || "bg-blue-600",
         description: apiItem.description || existing?.description || "School house fostering team spirit and excellence.",
         points: typeof apiItem.points === "number" ? apiItem.points : (existing?.points ?? 400),
-        wing: apiItem.wing || existing?.wing,
+        wing: apiItem.wing || existing?.wing || "Primary",
         captain: apiItem.captain || existing?.captain,
-        captainClass: apiItem.captainClass || existing?.captainClass,
+        captainClass: apiItem.captainClass || apiItem.captain_class || existing?.captainClass,
         viceCaptain: apiItem.viceCaptain || existing?.viceCaptain,
-        viceCaptainClass: apiItem.viceCaptainClass || existing?.viceCaptainClass,
+        viceCaptainClass: apiItem.viceCaptainClass || apiItem.vice_captain_class || existing?.viceCaptainClass,
       };
 
       if (matchKey) {

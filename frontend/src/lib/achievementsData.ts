@@ -483,9 +483,8 @@ export function getMergedAchievements(apiAchievements?: any[]): {
 
   DEFAULT_ACHIEVEMENTS.forEach((item) => {
     const idKey = String(item.id).toLowerCase().trim();
-    const nameKey = (item.name || "").toLowerCase().trim();
-    const titleKey = (item.title || "").toLowerCase().trim();
-    if (deletedSet.has(idKey) || (nameKey && deletedSet.has(nameKey)) || (titleKey && deletedSet.has(titleKey))) {
+    const extKey = String(item.external_id || "").toLowerCase().trim();
+    if (deletedSet.has(idKey) || (extKey && deletedSet.has(extKey))) {
       return;
     }
 
@@ -509,9 +508,7 @@ export function getMergedAchievements(apiAchievements?: any[]): {
 
       if (
         deletedSet.has(apiIdKey) ||
-        (extKey && deletedSet.has(extKey)) ||
-        (nameKey && deletedSet.has(nameKey)) ||
-        (rawTitleKey && deletedSet.has(rawTitleKey))
+        (extKey && deletedSet.has(extKey))
       ) {
         return;
       }
@@ -532,6 +529,7 @@ export function getMergedAchievements(apiAchievements?: any[]): {
         const matchesSports =
           parsed.type === "sports" &&
           v.type === "sports" &&
+          (!nameKey || !vName || vName === nameKey) &&
           ((titleKey && (vTitle === titleKey || vTitle.includes(titleKey) || titleKey.includes(vTitle))) ||
             (vAward && titleKey && vAward === titleKey));
 
@@ -577,9 +575,7 @@ export function getMergedAchievements(apiAchievements?: any[]): {
     const titleKey = (item.title || "").toLowerCase().trim();
     if (
       deletedSet.has(idKey) ||
-      (extKey && deletedSet.has(extKey)) ||
-      (nameKey && deletedSet.has(nameKey)) ||
-      (titleKey && deletedSet.has(titleKey))
+      (extKey && deletedSet.has(extKey))
     ) {
       return;
     }
@@ -740,7 +736,7 @@ export function buildAchievementApiPayload(item: AchievementItem) {
     grade: item.grade || "",
     score: item.score || "",
     stream: item.stream || "",
-    award: item.award || (type === "sports" ? item.name : ""),
+    award: item.award || "",
     year: item.year || "",
     external_id: item.external_id || (String(item.id).startsWith("ach-") ? String(item.id) : undefined),
     sort_order: item.sort_order ?? 0,

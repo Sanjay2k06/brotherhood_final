@@ -8,6 +8,7 @@ from sqlalchemy import select, or_
 from app.contact.repository import ContactRepository
 from app.contact.schemas import ContactMessageCreate, ContactMessageUpdate
 from app.contact.models import ContactMessage
+from app.core.validators import sanitize_csv_cell
 
 class ContactService:
     def __init__(self, db: AsyncSession):
@@ -49,7 +50,9 @@ class ContactService:
         return item
 
     async def create(self, payload: ContactMessageCreate) -> ContactMessage:
-        return await self.repo.create(payload.model_dump())
+        data = payload.model_dump()
+        data["status"] = "Pending"
+        return await self.repo.create(data)
 
     async def update(self, message_id: uuid.UUID, payload: ContactMessageUpdate, user_id: uuid.UUID) -> ContactMessage:
         item = await self.get_by_id(message_id)
@@ -70,7 +73,13 @@ class ContactService:
         writer.writerow(["ID", "Name", "Email", "Phone", "Subject", "Message", "Status", "Created At"])
         for r in records:
             writer.writerow([
-                str(r.id), r.name, r.email or "", r.phone, r.subject or "",
-                r.message, r.status, r.created_at.isoformat()
+                str(r.id),
+                sanitize_csv_cell(r.name),
+                sanitize_csv_cell(r.email or ""),
+                sanitize_csv_cell(r.phone),
+                sanitize_csv_cell(r.subject or ""),
+                sanitize_csv_cell(r.message),
+                sanitize_csv_cell(r.status),
+                r.created_at.isoformat(),
             ])
         return output.getvalue()

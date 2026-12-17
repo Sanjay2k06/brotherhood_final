@@ -1,18 +1,21 @@
 import os
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
-from fastapi import APIRouter
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.core.config import settings
-from app.database.connection import engine, AsyncSessionLocal
+from app.core.logging import logger, setup_logging
+from app.core.rate_limit import get_client_ip, rate_limiter
 from app.database.base import Base
-from app.core.logging import setup_logging, logger
+from app.database.connection import AsyncSessionLocal, engine
 
 # Import module routers
 from app.auth.router import router as auth_router
 from app.alerts.router import router as alerts_router
+from app.news.router import router as news_router
 from app.events.router import router as events_router
 from app.teachers.router import router as teachers_router
 from app.achievements.router import router as achievements_router
@@ -30,34 +33,84 @@ from app.uploads.router import router as uploads_router
 # Setup Logging
 setup_logging()
 
-# Initialize FastAPI App
+# Validate critical production configuration before booting
+settings.validate_production_safety()
+
+# Initialize FastAPI App (disable interactive OpenAPI/Swagger UI in production)
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Modular CMS Backend for School Website",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc"
+    docs_url="/docs" if settings.docs_enabled else None,
+    redoc_url="/redoc" if settings.docs_enabled else None,
+    openapi_url="/openapi.json" if settings.docs_enabled else None,
 )
 
-# CORS Setup - Supports localhost, Vercel, Netlify, Render, and custom domains
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8080",
-        "http://localhost:8081",
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:8080",
-        "http://127.0.0.1:8081",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:5173",
-        "https://brotherhood-api-ysb1.onrender.com",
-    ],
-    allow_origin_regex=r"^https?://.*",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
+    """Apply baseline security headers and global anti-flood burst rate limiting."""
+
+    async def dispatch(self, request: Request, call_next):
+        path = request.url.path
+        if request.method != "OPTIONS" and path.startswith("/api"):
+            content_length = request.headers.get("content-length")
+            if content_length:
+                try:
+                    if int(content_length) > 8 * 1024 * 1024:
+                        return JSONResponse(
+                            status_code=413,
+                            content={"detail": "Request payload too large."},
+                        )
+                except ValueError:
+                    return JSONResponse(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        content={"detail": "Invalid Content-Length header."},
+                    )
+            client_ip = get_client_ip(request)
+            allowed, retry_after = await rate_limiter.hit(
+                f"global_api:{client_ip}", limit=600, window_seconds=60
+            )
+            if not allowed:
+                return JSONResponse(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    content={"detail": "Rate limit exceeded. Please slow down."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        if path.startswith("/api"):
+            response.headers.setdefault(
+                "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+            )
+        if settings.is_production:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        if path.startswith("/api/auth/") or path.startswith("/api/admission") or path.startswith("/api/contact") or path.startswith("/api/job-applications"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+
+app.add_middleware(SecurityAndRateLimitMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+# CORS Setup - Strict explicit origin allowlist (outermost middleware)
+cors_kwargs = {
+    "allow_origins": settings.cors_origins,
+    "allow_credentials": True,
+    "allow_methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    "allow_headers": ["Authorization", "Content-Type"],
+}
+if settings.CORS_ORIGIN_REGEX:
+    cors_kwargs["allow_origin_regex"] = settings.CORS_ORIGIN_REGEX
+
+app.add_middleware(CORSMiddleware, **cors_kwargs)
 
 # Mount local uploads directory for static files serving
 os.makedirs("uploads", exist_ok=True)
@@ -84,6 +137,7 @@ unified_router = APIRouter()
 unified_router.include_router(auth_router, prefix="/auth", tags=["auth"])
 unified_router.include_router(alerts_router, prefix="/announcements", tags=["announcements"])
 unified_router.include_router(alerts_router, prefix="/alerts", tags=["alerts"])
+unified_router.include_router(news_router, prefix="/latest-news", tags=["latest-news"])
 unified_router.include_router(events_router, prefix="/events", tags=["events"])
 unified_router.include_router(teachers_router, prefix="/teachers", tags=["teachers"])
 unified_router.include_router(achievements_router, prefix="/student-achievements", tags=["student-achievements"])
@@ -107,17 +161,35 @@ app.include_router(unified_router, prefix="/api/v1")
 
 @app.get("/")
 def read_root():
-    return RedirectResponse(url="/docs")
+    if settings.docs_enabled:
+        return RedirectResponse(url="/docs")
+    return {"status": "ok", "service": settings.PROJECT_NAME}
+
 
 # Startup Database Tables Creation and Initial Seeding
 @app.on_event("startup")
 async def startup_db_setup():
     try:
+        if settings.is_production:
+            if "sqlite" in settings.ASYNC_DATABASE_URL:
+                logger.warning(
+                    "SECURITY/PERSISTENCE WARNING: Production mode is using SQLite. "
+                    "On ephemeral hosts (Render Free Tier), SQLite data will be lost on restart. "
+                    "Configure PostgreSQL via DATABASE_URL."
+                )
+            if not (settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET):
+                logger.warning(
+                    "PERSISTENCE WARNING: Cloudinary credentials are not set in production. "
+                    "Local file uploads in /uploads/ will be lost when the container restarts."
+                )
+
         logger.info("Initializing database tables...")
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
             from sqlalchemy import text
             for col_sql in [
+                "ALTER TABLE users ADD COLUMN full_name VARCHAR",
+                "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE student_leaders ADD COLUMN wing VARCHAR DEFAULT 'Primary'",
                 "ALTER TABLE student_leaders ADD COLUMN house VARCHAR",
                 "ALTER TABLE student_leaders ADD COLUMN duties VARCHAR",
@@ -130,10 +202,30 @@ async def startup_db_setup():
                 "ALTER TABLE student_achievements ADD COLUMN year VARCHAR",
                 "ALTER TABLE student_achievements ADD COLUMN external_id VARCHAR",
                 "ALTER TABLE student_achievements ADD COLUMN sort_order INTEGER DEFAULT 0",
+                "ALTER TABLE student_houses ADD COLUMN wing VARCHAR DEFAULT 'Primary'",
+                "ALTER TABLE student_houses ADD COLUMN \"values\" VARCHAR",
+                "ALTER TABLE student_houses ADD COLUMN captain VARCHAR",
+                "ALTER TABLE student_houses ADD COLUMN captain_class VARCHAR",
+                "ALTER TABLE student_houses ADD COLUMN vice_captain VARCHAR",
+                "ALTER TABLE student_houses ADD COLUMN vice_captain_class VARCHAR",
             ]:
                 try:
                     async with conn.begin_nested():
                         await conn.execute(text(col_sql))
+                except Exception:
+                    pass
+            if "sqlite" in settings.ASYNC_DATABASE_URL:
+                try:
+                    async with conn.begin_nested():
+                        await conn.execute(
+                            text("UPDATE student_achievements SET id = REPLACE(id, '-', '') WHERE length(id) = 36")
+                        )
+                        await conn.execute(
+                            text("UPDATE student_achievements SET created_by = REPLACE(created_by, '-', '') WHERE length(created_by) = 36")
+                        )
+                        await conn.execute(
+                            text("UPDATE student_achievements SET updated_by = REPLACE(updated_by, '-', '') WHERE length(updated_by) = 36")
+                        )
                 except Exception:
                     pass
         
@@ -148,23 +240,35 @@ async def startup_db_setup():
                 from app.uniforms.models import SchoolUniform
                 from app.teachers.models import Teacher
                 from app.events.models import Event
+                from app.news.models import LatestNews
                 from app.achievements.models import StudentAchievement
                 from sqlalchemy import select
 
-                # 1. Seed Super Admin
-                stmt_admin = select(User).filter(User.username == "admin")
+                # 1. Bootstrap Initial Super Admin only if ADMIN_SEED_PASSWORD is explicitly provided
+                stmt_admin = select(User).filter(User.deleted_at.is_(None))
                 res_admin = await db.execute(stmt_admin)
-                admin_user = res_admin.scalar_one_or_none()
-                if not admin_user:
-                    logger.info("Seeding default Super Admin user account (admin)...")
-                    admin_user = User(
-                        username="admin",
-                        email="admin@brotherhoodschool.edu.in",
-                        hashed_password=get_password_hash("admin123"),
-                        role="Super Admin"
-                    )
-                    db.add(admin_user)
-                    await db.commit()
+                existing_user = res_admin.scalars().first()
+                if not existing_user:
+                    seed_pw = (settings.ADMIN_SEED_PASSWORD or "").strip()
+                    if seed_pw:
+                        logger.info(
+                            f"Bootstrapping initial Super Admin account ({settings.ADMIN_SEED_EMAIL})..."
+                        )
+                        admin_user = User(
+                            full_name=settings.ADMIN_SEED_NAME,
+                            username=settings.ADMIN_SEED_USERNAME,
+                            email=settings.ADMIN_SEED_EMAIL.strip().lower(),
+                            hashed_password=get_password_hash(seed_pw),
+                            role="Super Admin",
+                            token_version=0,
+                        )
+                        db.add(admin_user)
+                        await db.commit()
+                    else:
+                        logger.warning(
+                            "No admin users exist and ADMIN_SEED_PASSWORD is not set. "
+                            "Set ADMIN_SEED_PASSWORD in environment variables to bootstrap the first Super Admin."
+                        )
 
                 # 2. Seed Default Settings
                 stmt_settings = select(WebsiteSettings)

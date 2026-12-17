@@ -8,6 +8,7 @@ from sqlalchemy import select, or_
 from app.admissions.repository import AdmissionRepository
 from app.admissions.schemas import AdmissionQueryCreate, AdmissionQueryUpdate
 from app.admissions.models import AdmissionQuery
+from app.core.validators import sanitize_csv_cell
 
 class AdmissionService:
     def __init__(self, db: AsyncSession):
@@ -52,8 +53,11 @@ class AdmissionService:
         return item
 
     async def create(self, payload: AdmissionQueryCreate) -> AdmissionQuery:
-        # Public submissions do not require authorization
-        return await self.repo.create(payload.model_dump())
+        # Public submissions always initialize to "New" without admin notes
+        data = payload.model_dump()
+        data["status"] = "New"
+        data["notes"] = None
+        return await self.repo.create(data)
 
     async def update(self, query_id: uuid.UUID, payload: AdmissionQueryUpdate, user_id: uuid.UUID) -> AdmissionQuery:
         item = await self.get_by_id(query_id)
@@ -74,7 +78,15 @@ class AdmissionService:
         writer.writerow(["ID", "Student Name", "Parent Name", "Phone", "Email", "Class Applied", "Message", "Status", "Notes", "Created At"])
         for r in records:
             writer.writerow([
-                str(r.id), r.student_name, r.parent_name, r.phone, r.email or "",
-                r.class_applied, r.message or "", r.status, r.notes or "", r.created_at.isoformat()
+                str(r.id),
+                sanitize_csv_cell(r.student_name),
+                sanitize_csv_cell(r.parent_name),
+                sanitize_csv_cell(r.phone),
+                sanitize_csv_cell(r.email or ""),
+                sanitize_csv_cell(r.class_applied),
+                sanitize_csv_cell(r.message or ""),
+                sanitize_csv_cell(r.status),
+                sanitize_csv_cell(r.notes or ""),
+                r.created_at.isoformat(),
             ])
         return output.getvalue()

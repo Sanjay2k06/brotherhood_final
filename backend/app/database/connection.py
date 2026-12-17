@@ -1,4 +1,5 @@
 from typing import AsyncGenerator
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from app.core.config import settings
 from app.core.logging import logger
@@ -7,20 +8,29 @@ engine_options = {}
 if "postgresql" in settings.ASYNC_DATABASE_URL:
     engine_options = {
         "pool_pre_ping": True,
-        "pool_size": 10,
-        "max_overflow": 20,
+        "pool_size": 5,
+        "max_overflow": 10,
     }
 elif "sqlite" in settings.ASYNC_DATABASE_URL:
     engine_options = {
-        "connect_args": {"check_same_thread": False}
+        "connect_args": {"check_same_thread": False, "timeout": 15}
     }
 
-logger.info(f"Connecting to database using async URL: {settings.ASYNC_DATABASE_URL}")
+logger.info("Connecting to configured database backend...")
 
 engine = create_async_engine(
     settings.ASYNC_DATABASE_URL,
-    **engine_options
+    **engine_options,
 )
+
+if "sqlite" in settings.ASYNC_DATABASE_URL:
+    @event.listens_for(engine.sync_engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
@@ -28,6 +38,7 @@ AsyncSessionLocal = async_sessionmaker(
     autoflush=False,
     expire_on_commit=False,
 )
+
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:

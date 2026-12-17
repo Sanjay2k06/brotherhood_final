@@ -1,20 +1,20 @@
 import uuid
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 
 class SchoolUniformBase(BaseModel):
-    section: str
-    boys_uniform: str
-    girls_uniform: str
+    section: str = Field(..., min_length=1, max_length=140)
+    boys_uniform: str = Field(..., min_length=1, max_length=2000)
+    girls_uniform: str = Field(..., min_length=1, max_length=2000)
 
 class SchoolUniformCreate(SchoolUniformBase):
     pass
 
 class SchoolUniformUpdate(BaseModel):
-    section: Optional[str] = None
-    boys_uniform: Optional[str] = None
-    girls_uniform: Optional[str] = None
+    section: Optional[str] = Field(default=None, min_length=1, max_length=140)
+    boys_uniform: Optional[str] = Field(default=None, min_length=1, max_length=2000)
+    girls_uniform: Optional[str] = Field(default=None, min_length=1, max_length=2000)
 
 class SchoolUniformOut(SchoolUniformBase):
     id: uuid.UUID

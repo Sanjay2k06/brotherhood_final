@@ -1,3 +1,37 @@
+export const TEACHER_DEPARTMENTS = [
+  { value: "Mathematics", label: "Department of Mathematics" },
+  { value: "Physics", label: "Department of Physics" },
+  { value: "Chemistry", label: "Department of Chemistry" },
+  { value: "Biology", label: "Department of Biology" },
+  { value: "Computer Science", label: "Department of Computer Science" },
+  { value: "Economics", label: "Department of Economics" },
+  { value: "Commerce", label: "Department of Commerce & Accountancy" },
+  { value: "History", label: "Department of History" },
+  { value: "Hindi", label: "Department of Hindi" },
+  { value: "French", label: "Department of French" },
+  { value: "Physical Education", label: "Department of Physical Education" },
+  { value: "Art", label: "Department of Art" },
+  { value: "Kindergarten", label: "Kindergarten Department" },
+] as const;
+
+export function normalizeDepartmentValue(rawSubject?: string): string {
+  const s = (rawSubject || "").toLowerCase().trim();
+  if (!s) return "Mathematics";
+  const exact = TEACHER_DEPARTMENTS.find(
+    (d) => d.value.toLowerCase() === s || d.label.toLowerCase() === s
+  );
+  if (exact) return exact.value;
+  const partial = TEACHER_DEPARTMENTS.find(
+    (d) => s.includes(d.value.toLowerCase()) || d.label.toLowerCase().includes(s)
+  );
+  return partial ? partial.value : "Mathematics";
+}
+
+export function getDepartmentDisplayLabel(rawSubject?: string): string {
+  const val = normalizeDepartmentValue(rawSubject);
+  return TEACHER_DEPARTMENTS.find((d) => d.value === val)?.label || "Department of Mathematics";
+}
+
 export interface TeacherItem {
   id: string | number;
   name: string;
@@ -60,21 +94,15 @@ export function getLocalTeacherOverrides(): {
   if (typeof window === "undefined") return { added: [], modified: {}, deleted: [] };
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return { added: [], modified: {}, deleted: ["sanjay", "mrs. sanjay"] };
+    if (!raw) return { added: [], modified: {}, deleted: [] };
     const parsed = JSON.parse(raw);
-    // Explicitly sanitize out any unwanted test records like Mrs. Sanjay
-    const cleanedAdded = (parsed.added || []).filter((a: TeacherItem) => {
-      const n = (a.name || "").toLowerCase().trim();
-      return !n.includes("sanjay");
-    });
-    const cleanedDeleted = Array.from(new Set([...(parsed.deleted || []), "sanjay", "mrs. sanjay"]));
     return {
-      added: cleanedAdded,
+      added: parsed.added || [],
       modified: parsed.modified || {},
-      deleted: cleanedDeleted,
+      deleted: Array.from(new Set(parsed.deleted || [])),
     };
   } catch {
-    return { added: [], modified: {}, deleted: ["sanjay", "mrs. sanjay"] };
+    return { added: [], modified: {}, deleted: [] };
   }
 }
 
@@ -85,14 +113,10 @@ export function saveLocalTeacherOverride(data: {
 }) {
   if (typeof window === "undefined") return;
   const current = getLocalTeacherOverrides();
-  const nextAdded = (data.added !== undefined ? data.added : current.added).filter(
-    (a) => !(a.name || "").toLowerCase().includes("sanjay")
-  );
-  const nextDeleted = Array.from(new Set([...(data.deleted !== undefined ? data.deleted : current.deleted), "sanjay", "mrs. sanjay"]));
   const next = {
-    added: nextAdded,
+    added: data.added !== undefined ? data.added : current.added,
     modified: data.modified !== undefined ? data.modified : current.modified,
-    deleted: nextDeleted,
+    deleted: data.deleted !== undefined ? data.deleted : current.deleted,
   };
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
 }
@@ -100,15 +124,13 @@ export function saveLocalTeacherOverride(data: {
 export function getMergedTeachers(apiTeachers?: any[]): TeacherItem[] {
   const overrides = getLocalTeacherOverrides();
   const deletedSet = new Set((overrides.deleted || []).map((id) => String(id).toLowerCase().trim()));
-  deletedSet.add("sanjay");
-  deletedSet.add("mrs. sanjay");
 
   const map = new Map<string, TeacherItem>();
 
   DEFAULT_TEACHERS.forEach((item) => {
     const idKey = String(item.id).toLowerCase();
     const nameKey = item.name.toLowerCase().trim();
-    if (nameKey.includes("sanjay") || deletedSet.has(idKey) || deletedSet.has(nameKey)) return;
+    if (deletedSet.has(idKey) || deletedSet.has(nameKey)) return;
 
     let merged = { ...item };
     if (overrides.modified[item.id]) {
@@ -121,7 +143,7 @@ export function getMergedTeachers(apiTeachers?: any[]): TeacherItem[] {
     apiTeachers.forEach((apiItem) => {
       const apiId = String(apiItem.id || "");
       const nameKey = (apiItem.name || "").toLowerCase().trim();
-      if (nameKey.includes("sanjay") || deletedSet.has(apiId.toLowerCase()) || deletedSet.has(nameKey)) return;
+      if (deletedSet.has(apiId.toLowerCase()) || deletedSet.has(nameKey)) return;
 
       let matchKey: string | null = null;
       for (const [k, v] of map.entries()) {
@@ -135,7 +157,7 @@ export function getMergedTeachers(apiTeachers?: any[]): TeacherItem[] {
         id: apiItem.id || `teach-${nameKey}`,
         name: apiItem.name || "Educator",
         designation: apiItem.designation || "Faculty Member",
-        subject: apiItem.subject || "General",
+        subject: apiItem.subject || "Mathematics",
         qualification: apiItem.qualification || "B.Ed.",
         experience: apiItem.experience || "10 Years",
         description: apiItem.description || "Dedicated educator fostering academic success and pupil character.",
@@ -153,7 +175,7 @@ export function getMergedTeachers(apiTeachers?: any[]): TeacherItem[] {
   (overrides.added || []).forEach((item) => {
     const idKey = String(item.id || "").toLowerCase().trim();
     const nameKey = (item.name || "").toLowerCase().trim();
-    if (nameKey.includes("sanjay") || deletedSet.has(idKey) || (nameKey && deletedSet.has(nameKey))) return;
+    if (deletedSet.has(idKey) || (nameKey && deletedSet.has(nameKey))) return;
 
     let matchKey: string | null = null;
     for (const [k, v] of map.entries()) {

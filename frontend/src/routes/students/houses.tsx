@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Shield, Trophy, Award, Star, Compass, Flame, Leaf, Heart } from "lucide-react";
 import { motion } from "motion/react";
 import { API_BASE } from "@/config";
-import { getLocalHouseOverrides } from "@/lib/housesData";
+import { getLocalHouseOverrides, getMergedHouses } from "@/lib/housesData";
 
 export const Route = createFileRoute("/students/houses")({
   head: () => ({
@@ -329,35 +329,39 @@ function LargeHouseCard({ house, idx }: { house: HouseInfo; idx: number }) {
 
 function HousesPage() {
   const [selectedWing, setSelectedWing] = useState<"all" | "primary" | "senior">("all");
-  const [houseUpdates, setHouseUpdates] = useState<Record<string, { points?: number; motto?: string }>>({});
+  const [apiHouses, setApiHouses] = useState<any[]>([]);
 
   useEffect(() => {
     fetch(`${API_BASE}/student-houses/`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const map: Record<string, { points?: number; motto?: string }> = {};
-          data.forEach((h: any) => {
-            if (h.name) {
-              map[h.name.toLowerCase().trim()] = {
-                points: typeof h.points === "number" ? h.points : undefined,
-                motto: h.motto || undefined,
-              };
-            }
-          });
-          setHouseUpdates(map);
+        const list = Array.isArray(data) ? data : data?.results || [];
+        if (list.length > 0) {
+          setApiHouses(list);
         }
       })
       .catch(() => {});
   }, []);
 
+  const mergedHouses = getMergedHouses(apiHouses);
+
   const getUpdatedHouse = (house: HouseInfo): HouseInfo => {
     const key = house.name.toLowerCase().trim();
-    const slugKey = `house-${key.replace(/\s+house$/, "").replace(/\s+/g, "-")}`;
-    const update = houseUpdates[key];
+    const matched = mergedHouses.find((h) => (h.name || "").toLowerCase().trim() === key);
     const overrides = getLocalHouseOverrides().modified;
+    const slugKey = `house-${key.replace(/\s+house$/, "").replace(/\s+/g, "-")}`;
     const local = overrides[house.name] || overrides[key] || overrides[slugKey];
     let res = { ...house };
+    if (matched) {
+      if (typeof matched.points === "number") res.points = matched.points;
+      if (matched.motto) res.motto = matched.motto;
+      if (matched.values) res.values = matched.values;
+      if (matched.description) res.description = matched.description;
+      if (matched.captain) res.captain = matched.captain;
+      if (matched.captainClass) res.captainClass = matched.captainClass;
+      if (matched.viceCaptain) res.viceCaptain = matched.viceCaptain;
+      if (matched.viceCaptainClass) res.viceCaptainClass = matched.viceCaptainClass;
+    }
     if (local) {
       if (typeof local.points === "number") res.points = local.points;
       if (local.motto) res.motto = local.motto;
@@ -367,10 +371,6 @@ function HousesPage() {
       if (local.captainClass) res.captainClass = local.captainClass;
       if (local.viceCaptain) res.viceCaptain = local.viceCaptain;
       if (local.viceCaptainClass) res.viceCaptainClass = local.viceCaptainClass;
-    }
-    if (update) {
-      if (update.points !== undefined) res.points = update.points;
-      if (update.motto) res.motto = update.motto;
     }
     return res;
   };

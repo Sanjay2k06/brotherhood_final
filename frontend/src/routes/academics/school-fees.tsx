@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import { Landmark, AlertCircle, Calendar, ShieldCheck, CheckCircle2, Clock } from "lucide-react";
+import { Landmark, Calendar, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/academics/school-fees")({
   head: () => ({
@@ -38,7 +38,6 @@ export function SchoolFeesPage() {
     "Tuition fee is collected across three terms – June, October, and January as per the official schedule.",
     "II Term fees must be paid on or before October 15th.",
     "III Term fees must be paid on or before January 12th.",
-    "All parents are expected to pay the fees promptly before the 15th of June, October and January failing which, a fine of Rs. 100/- will be charged for a month. This is to enforce promptness and regularity.",
     "Receipts for all fee payments must be collected from the school fee counter and retained for record verification.",
     "Students with outstanding fee balances may face restrictions on term exam hall tickets until cleared.",
     "Fees once paid are non-refundable and non-transferable under any circumstances.",
@@ -90,24 +89,6 @@ export function SchoolFeesPage() {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-
-        {/* Penalty / Promptness Notice */}
-        <div className="rounded-3xl bg-[#0a2b18] text-white p-6 sm:p-10 border border-[#d4af37]/30 shadow-xl relative overflow-hidden">
-          <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-[#d4af37] rounded-full blur-3xl opacity-20 pointer-events-none"></div>
-          <div className="flex flex-col sm:flex-row items-start gap-5 relative z-10">
-            <div className="w-12 h-12 rounded-2xl bg-[#d4af37]/20 border border-[#d4af37]/40 flex items-center justify-center shrink-0">
-              <Clock className="w-6 h-6 text-[#d4af37]" />
-            </div>
-            <div className="space-y-3">
-              <h3 className="font-serif text-2xl sm:text-3xl text-white font-semibold">
-                Promptness & Fine Policy
-              </h3>
-              <p className="text-white/80 font-light leading-relaxed text-base sm:text-lg">
-                All parents are expected to pay the fees promptly before the 15th of June, October and January failing which, a fine of <strong className="text-[#d4af37]">Rs. 100/-</strong> will be charged for a month. This is to enforce promptness and regularity.
-              </p>
-            </div>
           </div>
         </div>
 
