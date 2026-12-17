@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     ADMIN_SEED_PASSWORD: Optional[str] = None
 
     # Email Delivery & Admin Login Alerts
-    LOGIN_ALERT_EMAIL: str = "sanjayramesh2702@gmail.com"
+    LOGIN_ALERT_EMAIL: str = "info@brotherhoodschool.edu.in"
     EMAIL_FROM: Optional[str] = None
     RESEND_API_KEY: Optional[str] = None
     SMTP_HOST: Optional[str] = None

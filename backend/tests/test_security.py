@@ -23,7 +23,7 @@ os.environ["ADMIN_SEED_USERNAME"] = "superadmin_test"
 os.environ["ADMIN_SEED_EMAIL"] = "superadmin@brotherhoodschool.edu.in"
 os.environ["ADMIN_SEED_PASSWORD"] = "Str0ng!AdminPass#2026"
 os.environ["FRONTEND_URL"] = "https://brotherhoodschool.edu.in"
-os.environ["LOGIN_ALERT_EMAIL"] = "sanjayramesh2702@gmail.com"
+os.environ["LOGIN_ALERT_EMAIL"] = "info@brotherhoodschool.edu.in"
 
 from app.core.config import Settings, _KNOWN_INSECURE_SECRET  # noqa: E402
 from app.core.rate_limit import rate_limiter  # noqa: E402
