@@ -374,9 +374,22 @@ export function inferWing(grade: string, role?: string): "Primary" | "Secondary"
   return "Secondary";
 }
 
+function getLeaderSlotKey(item: { role?: string; wing?: string; house?: string; grade?: string }): string {
+  const wing = (item.wing || inferWing(item.grade || "", item.role)).toLowerCase().trim();
+  const house = (item.house || "").toLowerCase().trim();
+  const role = (item.role || "").toLowerCase().trim();
+  return `${wing}|${house}|${role}`;
+}
+
 export function getMergedStudentLeaders(apiLeaders?: any[]): StudentLeaderItem[] {
   const overrides = getLocalLeaderOverrides();
   const deletedSet = new Set((overrides.deleted || []).map((id) => String(id).toLowerCase().trim()));
+
+  const defaultSlotCounts = new Map<string, number>();
+  DEFAULT_STUDENT_LEADERS.forEach((item) => {
+    const sKey = getLeaderSlotKey(item);
+    defaultSlotCounts.set(sKey, (defaultSlotCounts.get(sKey) || 0) + 1);
+  });
 
   // 1. Start with defaults
   const leaderMap = new Map<string, StudentLeaderItem>();
@@ -393,23 +406,68 @@ export function getMergedStudentLeaders(apiLeaders?: any[]): StudentLeaderItem[]
     leaderMap.set(idKey, mergedItem);
   });
 
-  // 2. Merge API items
+  const findMatchKey = (candidate: {
+    id?: string;
+    name?: string;
+    role?: string;
+    wing?: string;
+    house?: string;
+    grade?: string;
+    duties?: string;
+  }): string | null => {
+    const candId = String(candidate.id || "").toLowerCase().trim();
+    const candName = (candidate.name || "").toLowerCase().trim();
+    const candRole = (candidate.role || "").toLowerCase().trim();
+    const candSlot = getLeaderSlotKey(candidate);
+    const candDuties = (candidate.duties || "").toLowerCase().trim();
+
+    for (const [k, v] of leaderMap.entries()) {
+      if (candId && (k === candId || String(v.id || "").toLowerCase().trim() === candId)) {
+        return k;
+      }
+    }
+    for (const [k, v] of leaderMap.entries()) {
+      const vName = (v.name || "").toLowerCase().trim();
+      const vRole = (v.role || "").toLowerCase().trim();
+      if (candName && vName === candName && (!candRole || vRole === candRole)) {
+        return k;
+      }
+    }
+    if (defaultSlotCounts.get(candSlot) === 1) {
+      for (const [k, v] of leaderMap.entries()) {
+        if (getLeaderSlotKey(v) === candSlot) {
+          return k;
+        }
+      }
+    }
+    if (candDuties) {
+      for (const [k, v] of leaderMap.entries()) {
+        if (
+          getLeaderSlotKey(v) === candSlot &&
+          (v.duties || "").toLowerCase().trim() === candDuties &&
+          String(v.id || "").startsWith("lead-")
+        ) {
+          return k;
+        }
+      }
+    }
+    return null;
+  };
+
+  // 2. Merge API items (oldest first so latest update wins for a slot)
   if (Array.isArray(apiLeaders) && apiLeaders.length > 0) {
-    apiLeaders.forEach((apiItem) => {
+    const orderedApi = [...apiLeaders].sort((a, b) => {
+      const ta = new Date(a.updated_at || a.created_at || 0).getTime();
+      const tb = new Date(b.updated_at || b.created_at || 0).getTime();
+      return ta - tb;
+    });
+
+    orderedApi.forEach((apiItem) => {
       const apiId = String(apiItem.id || "");
       const apiName = (apiItem.name || "").trim();
       const nameKey = apiName.toLowerCase();
 
       if (deletedSet.has(apiId.toLowerCase()) || deletedSet.has(nameKey)) return;
-
-      // Find if matches existing default by name or id
-      let matchKey: string | null = null;
-      for (const [k, v] of leaderMap.entries()) {
-        if (k === apiId.toLowerCase() || (v.name && v.name.toLowerCase().trim() === nameKey)) {
-          matchKey = k;
-          break;
-        }
-      }
 
       const wing = apiItem.wing || inferWing(apiItem.grade, apiItem.role);
       const formattedItem: StudentLeaderItem = {
@@ -418,11 +476,12 @@ export function getMergedStudentLeaders(apiLeaders?: any[]): StudentLeaderItem[]
         name: apiItem.name || "Student Leader",
         grade: apiItem.grade || "Secondary",
         wing: wing,
-        house: apiItem.house,
+        house: apiItem.house || undefined,
         duties: apiItem.duties || "Student council representative and pupil committee leader.",
         category: apiItem.category || (apiItem.role?.includes("Captain") ? "House Captain" : apiItem.role?.includes("Prefect") ? "Prefect" : "Council"),
       };
 
+      const matchKey = findMatchKey(formattedItem);
       if (matchKey) {
         const existing = leaderMap.get(matchKey)!;
         leaderMap.set(matchKey, { ...existing, ...formattedItem });
@@ -438,14 +497,7 @@ export function getMergedStudentLeaders(apiLeaders?: any[]): StudentLeaderItem[]
     const nameKey = (item.name || "").toLowerCase().trim();
     if (deletedSet.has(idKey) || (nameKey && deletedSet.has(nameKey))) return;
 
-    let matchKey: string | null = null;
-    for (const [k, v] of leaderMap.entries()) {
-      if (k === idKey || (v.name && v.name.toLowerCase().trim() === nameKey)) {
-        matchKey = k;
-        break;
-      }
-    }
-
+    const matchKey = findMatchKey(item);
     if (matchKey) {
       const existing = leaderMap.get(matchKey)!;
       leaderMap.set(matchKey, { ...existing, ...item, id: existing.id || item.id });
@@ -454,12 +506,18 @@ export function getMergedStudentLeaders(apiLeaders?: any[]): StudentLeaderItem[]
     }
   });
 
-  // 4. Final strict deduplication pass by name and role
+  // 4. Final strict deduplication pass by name/role and unique slots
   const uniqueLeaders: StudentLeaderItem[] = [];
   const seenKeys = new Set<string>();
+  const seenUniqueSlots = new Set<string>();
 
   for (const leader of leaderMap.values()) {
-    const dedupKey = `${(leader.name || "").toLowerCase().trim()}|${(leader.role || "").toLowerCase().trim()}`;
+    const dedupKey = `${(leader.name || "").toLowerCase().trim()}|${(leader.role || "").toLowerCase().trim()}|${(leader.house || "").toLowerCase().trim()}`;
+    const sKey = getLeaderSlotKey(leader);
+    if (defaultSlotCounts.get(sKey) === 1) {
+      if (seenUniqueSlots.has(sKey)) continue;
+      seenUniqueSlots.add(sKey);
+    }
     if (!seenKeys.has(dedupKey)) {
       seenKeys.add(dedupKey);
       uniqueLeaders.push(leader);

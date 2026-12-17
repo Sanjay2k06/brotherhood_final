@@ -2313,17 +2313,18 @@ function AdminPage() {
     const method = canUsePut ? "PUT" : "POST";
 
     const curr = getLocalLeaderOverrides();
-    const wing = leaderForm.wing || inferWing(leaderForm.grade, leaderForm.role);
+    const resolvedRole = isEdit ? (editItem.role || leaderForm.role) : leaderForm.role;
+    const wing = leaderForm.wing || inferWing(leaderForm.grade, resolvedRole);
     const clientTempId = isEdit ? editItem.id : generateUUID();
     const leaderPayload: StudentLeaderItem = {
       id: clientTempId,
-      role: leaderForm.role,
+      role: resolvedRole,
       name: leaderForm.name,
       grade: normalizeClassForWing(leaderForm.grade, wing),
       wing: wing,
       house: leaderForm.house || undefined,
       duties: leaderForm.duties || "Student council representative and pupil committee leader.",
-      category: (leaderForm.role.includes("Captain") ? "House Captain" : leaderForm.role.includes("Prefect") ? "Prefect" : "Council") as any
+      category: (resolvedRole.includes("Captain") ? "House Captain" : resolvedRole.includes("Prefect") ? "Prefect" : "Council") as any
     };
 
     if (isEdit) {
@@ -2360,7 +2361,11 @@ function AdminPage() {
             const replacedAdded = latestOverrides.added.map(a =>
               String(a.id) === String(clientTempId) ? { ...a, id: saved.id } : a
             );
-            saveLocalLeaderOverride({ added: replacedAdded });
+            const nextModified = { ...latestOverrides.modified };
+            if (isEdit && editItem?.id && nextModified[editItem.id]) {
+              nextModified[editItem.id] = { ...nextModified[editItem.id], id: saved.id };
+            }
+            saveLocalLeaderOverride({ added: replacedAdded, modified: nextModified });
             nextApiLeaders = canUsePut
               ? apiLeaders.map(l => String(l.id) === String(editItem.id) ? saved : l)
               : [saved, ...apiLeaders];
@@ -3712,7 +3717,21 @@ function AdminPage() {
                   <TableBody>
                     {leaders.map((lead) => (
                       <TableRow key={lead.id}>
-                        <TableCell><span className="text-xs uppercase font-semibold text-gold">{lead.role}</span></TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs uppercase font-semibold text-gold">{lead.role}</span>
+                            {lead.house && (
+                              <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                                {lead.house}
+                              </span>
+                            )}
+                            {lead.wing && (
+                              <span className="text-[10px] font-medium text-primary/70 bg-primary/5 px-1.5 py-0.5 rounded">
+                                {lead.wing}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell className="font-semibold">{lead.name}</TableCell>
                         <TableCell className="text-muted-foreground">{lead.grade}</TableCell>
                         <TableCell className="text-right space-x-1.5">
@@ -7042,17 +7061,32 @@ function AdminPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Standard Designation (Select or Customize)</Label>
-              <Select 
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                {editItem ? "Council Role (Locked)" : "Standard Designation (Select or Customize)"}
+              </Label>
+              <Select
+                disabled={!!editItem}
                 value={
                   [
+                    "Head Boy",
+                    "Head Girl",
+                    "Vice Head Boy",
+                    "Vice Head Girl",
+                    "Sports Captain",
+                    "Cultural Leader",
+                    "Captain",
+                    "Vice Captain",
+                    "Sport Secretary",
+                    "Asst. Sport Secretary",
+                    "Cultural Secretary",
+                    "Literary Secretary",
+                    "Senior Student Prefect",
                     "School Pupil Leader (SPL)",
                     "Assistant School Pupil Leader (ASPL)",
                     "Primary Head Boy",
                     "Primary Head Girl",
                     "Primary Assistant Head Boy",
                     "Primary Assistant Head Girl",
-                    "Sports Captain",
                     "Sports Vice Captain",
                     "House Captain",
                     "House Vice Captain",
@@ -7061,22 +7095,36 @@ function AdminPage() {
                     "Academic Prefect",
                     "Literary Prefect"
                   ].includes(leaderForm.role) ? leaderForm.role : "Custom"
-                } 
+                }
                 onValueChange={(val) => {
-                  if (val !== "Custom") {
+                  if (!editItem && val !== "Custom") {
                     setLeaderForm(prev => ({ ...prev, role: val }));
                   }
                 }}
               >
-                <SelectTrigger><SelectValue placeholder="Select standard designation" /></SelectTrigger>
+                <SelectTrigger className={editItem ? "bg-muted cursor-not-allowed opacity-80" : ""}>
+                  <SelectValue placeholder="Select standard designation" />
+                </SelectTrigger>
                 <SelectContent className="max-h-60 overflow-y-auto">
+                  <SelectItem value="Head Boy">Head Boy</SelectItem>
+                  <SelectItem value="Head Girl">Head Girl</SelectItem>
+                  <SelectItem value="Vice Head Boy">Vice Head Boy</SelectItem>
+                  <SelectItem value="Vice Head Girl">Vice Head Girl</SelectItem>
+                  <SelectItem value="Sports Captain">Sports Captain</SelectItem>
+                  <SelectItem value="Cultural Leader">Cultural Leader</SelectItem>
+                  <SelectItem value="Captain">Captain</SelectItem>
+                  <SelectItem value="Vice Captain">Vice Captain</SelectItem>
+                  <SelectItem value="Sport Secretary">Sport Secretary</SelectItem>
+                  <SelectItem value="Asst. Sport Secretary">Asst. Sport Secretary</SelectItem>
+                  <SelectItem value="Cultural Secretary">Cultural Secretary</SelectItem>
+                  <SelectItem value="Literary Secretary">Literary Secretary</SelectItem>
+                  <SelectItem value="Senior Student Prefect">Senior Student Prefect</SelectItem>
                   <SelectItem value="School Pupil Leader (SPL)">School Pupil Leader (SPL)</SelectItem>
                   <SelectItem value="Assistant School Pupil Leader (ASPL)">Assistant School Pupil Leader (ASPL)</SelectItem>
                   <SelectItem value="Primary Head Boy">Primary Head Boy</SelectItem>
                   <SelectItem value="Primary Head Girl">Primary Head Girl</SelectItem>
                   <SelectItem value="Primary Assistant Head Boy">Primary Assistant Head Boy</SelectItem>
                   <SelectItem value="Primary Assistant Head Girl">Primary Assistant Head Girl</SelectItem>
-                  <SelectItem value="Sports Captain">Sports Captain</SelectItem>
                   <SelectItem value="Sports Vice Captain">Sports Vice Captain</SelectItem>
                   <SelectItem value="House Captain">House Captain</SelectItem>
                   <SelectItem value="House Vice Captain">House Vice Captain</SelectItem>
@@ -7090,7 +7138,21 @@ function AdminPage() {
 
               <div className="space-y-1 pt-1">
                 <Label htmlFor="lead-role" className="text-xs uppercase tracking-wide text-muted-foreground">Council Role Name</Label>
-                <Input id="lead-role" placeholder="e.g. School Pupil Leader (SPL) or Judah House Captain" value={leaderForm.role} onChange={(e) => setLeaderForm(prev => ({ ...prev, role: e.target.value }))} required />
+                <Input
+                  id="lead-role"
+                  placeholder="e.g. School Pupil Leader (SPL) or Judah House Captain"
+                  value={leaderForm.role}
+                  onChange={(e) => { if (!editItem) setLeaderForm(prev => ({ ...prev, role: e.target.value })); }}
+                  readOnly={!!editItem}
+                  disabled={!!editItem}
+                  className={editItem ? "bg-muted cursor-not-allowed opacity-80" : ""}
+                  required
+                />
+                {editItem && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Role is constant when editing an existing leader. Update the student name, class, or duties below.
+                  </p>
+                )}
               </div>
             </div>
 
