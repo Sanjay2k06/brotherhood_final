@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { ClipboardCheck, Sparkles } from "lucide-react";
+import { ClipboardCheck, MessageCircle, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { API_BASE } from "@/config";
 import aboutImage4 from "../../images/aboutimage4.jpeg";
 
 export const Route = createFileRoute("/admissions/apply-online")({
@@ -16,6 +18,9 @@ export const Route = createFileRoute("/admissions/apply-online")({
 
 function ApplyOnlinePage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [appCode, setAppCode] = useState("");
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const [formData, setFormData] = useState({
     candidateName: "",
     dob: "",
@@ -42,13 +47,71 @@ function ApplyOnlinePage() {
     "Class XII - Group 2708 (Commerce + Business Maths)"
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.candidateName || !formData.dob || !formData.fatherName || !formData.phone) {
-      alert("Please fill in all mandatory fields.");
+    if (!formData.candidateName.trim() || !formData.dob || !formData.fatherName.trim() || !formData.phone.trim()) {
+      toast.error("Please fill in all mandatory fields.");
       return;
     }
-    setSubmitted(true);
+    if (formData.phone.trim().length < 6) {
+      toast.error("Please enter a valid contact phone number.");
+      return;
+    }
+
+    setSubmitting(true);
+    const detailsSummary = [
+      "Online Application",
+      `DOB: ${formData.dob}`,
+      `Gender: ${formData.gender}`,
+      formData.motherName.trim() ? `Mother: ${formData.motherName.trim()}` : null,
+      formData.address.trim() ? `Address: ${formData.address.trim()}` : null,
+    ].filter(Boolean).join(" | ");
+
+    try {
+      const res = await fetch(`${API_BASE}/admission-queries/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_name: formData.candidateName.trim(),
+          parent_name: formData.fatherName.trim(),
+          phone: formData.phone.trim(),
+          email: formData.email.trim() || null,
+          class_applied: formData.gradeApplied,
+          message: detailsSummary,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.detail || "Failed to submit application.");
+      }
+
+      const saved = await res.json().catch(() => null);
+      const code = saved?.id ? `BS-${String(saved.id).slice(0, 6).toUpperCase()}` : `BS-${Math.floor(100000 + Math.random() * 900000)}`;
+      setAppCode(code);
+
+      const waText = [
+        "*New Online Admission Application — Brotherhood School*",
+        `Candidate: ${formData.candidateName.trim()}`,
+        `Parent/Father: ${formData.fatherName.trim()}`,
+        `Class Applied: ${formData.gradeApplied}`,
+        `DOB: ${formData.dob} | Gender: ${formData.gender}`,
+        `Phone: ${formData.phone.trim()}`,
+        formData.email.trim() ? `Email: ${formData.email.trim()}` : null,
+        formData.address.trim() ? `Address: ${formData.address.trim()}` : null,
+        `Ref: ${code}`,
+      ].filter(Boolean).join("\n");
+      const waLink = `https://wa.me/919884204848?text=${encodeURIComponent(waText)}`;
+      setWhatsappUrl(waLink);
+      window.open(waLink, "_blank", "noopener,noreferrer");
+
+      setSubmitted(true);
+      toast.success("Application saved to Admin Inbox & ready on WhatsApp!");
+    } catch (err: any) {
+      toast.error(err?.message || "Unable to submit application. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -77,14 +140,29 @@ function ApplyOnlinePage() {
               Thank you for applying to Brotherhood School. Our admissions coordinator will review the application and contact you on <strong className="text-primary">{formData.phone}</strong> within 48 working hours.
             </p>
             <div className="text-xs uppercase tracking-widest text-gold font-semibold flex items-center justify-center gap-1.5">
-              <Sparkles className="h-4 w-4" /> Application Code: BS-{Math.floor(100000 + Math.random() * 900000)}
+              <Sparkles className="h-4 w-4" /> Application Code: {appCode}
             </div>
-            <button
-              onClick={() => setSubmitted(false)}
-              className="mt-8 rounded-full bg-primary text-white hover:bg-primary/95 px-6 py-2.5 text-xs font-semibold"
-            >
-              Submit Another Form
-            </button>
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] text-white hover:bg-[#1ebe5d] px-6 py-2.5 text-xs font-semibold transition-colors"
+                >
+                  <MessageCircle className="h-4 w-4" /> Send on WhatsApp
+                </a>
+              )}
+              <button
+                onClick={() => {
+                  setSubmitted(false);
+                  setWhatsappUrl("");
+                }}
+                className="rounded-full bg-primary text-white hover:bg-primary/95 px-6 py-2.5 text-xs font-semibold cursor-pointer"
+              >
+                Submit Another Form
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid lg:grid-cols-12 gap-8 items-start">
@@ -220,9 +298,10 @@ function ApplyOnlinePage() {
 
             <button
               type="submit"
-              className="w-full py-4 rounded-full bg-gradient-gold text-navy-deep hover:opacity-95 shadow-gold font-semibold transition duration-300"
+              disabled={submitting}
+              className="w-full py-4 rounded-full bg-gradient-gold text-navy-deep hover:opacity-95 shadow-gold font-semibold transition duration-300 cursor-pointer disabled:opacity-60"
             >
-              Submit Application Form
+              {submitting ? "Submitting Application..." : "Submit Application Form"}
             </button>
           </form>
           <div className="lg:col-span-4 relative group img-hover-effect rounded-3xl overflow-hidden shadow-elegant border border-border h-full min-h-[450px]">

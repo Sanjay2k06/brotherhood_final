@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -9,6 +9,20 @@ import { resolveGalleryImageSrc } from "@/lib/galleryData";
 
 export function HonorsSpotlightSection() {
   const [activeCategory, setActiveCategory] = useState<AchievementType>("board_topper");
+  const [isPaused, setIsPaused] = useState(false);
+
+  const categoryOrder: AchievementType[] = ["board_topper", "best_student", "sports"];
+
+  useEffect(() => {
+    if (isPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveCategory((prev) => {
+        const idx = categoryOrder.indexOf(prev);
+        return categoryOrder[(idx + 1) % categoryOrder.length];
+      });
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [isPaused]);
 
   const { data: achievementsData } = useQuery({
     queryKey: ["student-achievements"],
@@ -47,7 +61,11 @@ export function HonorsSpotlightSection() {
       : "View All Results & Achievements";
 
   return (
-    <section className="cv-auto py-16 sm:py-24 lg:py-28 bg-[#05140b] text-white px-4 sm:px-6 relative overflow-hidden">
+    <section
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="cv-auto py-16 sm:py-24 lg:py-28 bg-[#05140b] text-white px-4 sm:px-6 relative overflow-hidden"
+    >
       {/* Subtle Ambient Gold & Emerald Glow (GPU-free radial gradients) */}
       <div className="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle_at_center,rgba(27,77,50,0.35)_0%,transparent_68%)] pointer-events-none" />
       <div className="absolute -bottom-32 right-1/4 w-[460px] h-[460px] bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.16)_0%,transparent_68%)] pointer-events-none" />
@@ -77,7 +95,7 @@ export function HonorsSpotlightSection() {
           </motion.div>
 
           {/* Animated Tab Bar */}
-          <div className="inline-flex flex-wrap items-center gap-2 p-2 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-md self-start lg:self-auto">
+          <div className="grid grid-cols-3 sm:inline-flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl sm:rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-md w-full lg:w-auto shrink-0">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isSelected = activeCategory === tab.id;
@@ -86,7 +104,7 @@ export function HonorsSpotlightSection() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveCategory(tab.id)}
-                  className={`relative px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-sm sm:text-base md:text-lg font-semibold transition-colors flex items-center gap-2.5 cursor-pointer ${
+                  className={`relative justify-center px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-full text-xs sm:text-base md:text-lg font-semibold transition-colors flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap cursor-pointer ${
                     isSelected ? "text-[#05140b]" : "text-white/80 hover:text-white"
                   }`}
                 >

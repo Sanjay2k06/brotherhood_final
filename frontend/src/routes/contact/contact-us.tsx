@@ -3,6 +3,8 @@ import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { MapPin, Phone, Mail, Clock, MessageCircle, Send, Sparkles, Building, ChevronRight, Bus, Car, Navigation } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { toast } from "sonner";
+import { API_BASE } from "@/config";
 import aboutImage2 from "../../images/aboutimage2.jpg";
 
 export const Route = createFileRoute("/contact/contact-us")({
@@ -22,6 +24,9 @@ const fadeUp = {
 
 function ContactUsPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [refCode, setRefCode] = useState("");
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -29,13 +34,59 @@ function ContactUsPage() {
   
   const [focus, setFocus] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone) {
-      alert("Please fill in mandatory fields.");
+    if (!name.trim() || !phone.trim() || !message.trim()) {
+      toast.error("Please fill in all mandatory fields.");
       return;
     }
-    setSubmitted(true);
+    if (phone.trim().length < 6) {
+      toast.error("Please enter a valid phone number.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_BASE}/contact-messages/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim() || null,
+          subject: "Website Contact Enquiry",
+          message: message.trim(),
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.detail || "Failed to send message.");
+      }
+
+      const saved = await res.json().catch(() => null);
+      const code = saved?.id ? `MSG-${String(saved.id).slice(0, 6).toUpperCase()}` : `MSG-${Math.floor(1000 + Math.random() * 9000)}`;
+      setRefCode(code);
+
+      const waText = [
+        "*New Contact Enquiry — Brotherhood School*",
+        `Name: ${name.trim()}`,
+        `Phone: ${phone.trim()}`,
+        email.trim() ? `Email: ${email.trim()}` : null,
+        `Message: ${message.trim()}`,
+        `Ref: ${code}`,
+      ].filter(Boolean).join("\n");
+      const waLink = `https://wa.me/919884204848?text=${encodeURIComponent(waText)}`;
+      setWhatsappUrl(waLink);
+      window.open(waLink, "_blank", "noopener,noreferrer");
+
+      setSubmitted(true);
+      toast.success("Message saved to Admin Inbox & ready on WhatsApp!");
+    } catch (err: any) {
+      toast.error(err?.message || "Unable to submit your message. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -125,13 +176,23 @@ function ContactUsPage() {
                     <p className="text-[#718096] font-light text-sm sm:text-base leading-relaxed mb-6 sm:mb-8 max-w-md mx-auto">
                       Thank you for contacting us, <strong className="text-[#0a2b18] font-medium">{name}</strong>. Your query has been logged and our admissions team will email or call you shortly.
                     </p>
-                    <div className="inline-flex items-center justify-center gap-2 px-6 py-2 rounded-full bg-[#f4f7f5] text-[10px] uppercase tracking-[0.2em] text-[#1b4d32] font-bold mb-8 sm:mb-10">
-                      <Sparkles className="h-3 w-3 text-[#d4af37]" /> Ref: MSG-{Math.floor(1000 + Math.random() * 9000)}
+                    <div className="inline-flex items-center justify-center gap-2 px-6 py-2 rounded-full bg-[#f4f7f5] text-[10px] uppercase tracking-[0.2em] text-[#1b4d32] font-bold mb-6 sm:mb-8">
+                      <Sparkles className="h-3 w-3 text-[#d4af37]" /> Ref: {refCode}
                     </div>
-                    <div>
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                      {whatsappUrl && (
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] text-white px-6 py-3 text-xs font-bold uppercase tracking-widest hover:bg-[#1ebe5d] transition-colors shadow-md"
+                        >
+                          <MessageCircle className="h-4 w-4" /> Send on WhatsApp
+                        </a>
+                      )}
                       <button
-                        onClick={() => { setSubmitted(false); setName(""); setEmail(""); setPhone(""); setMessage(""); }}
-                        className="group inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[#0a2b18] hover:text-[#d4af37] transition-colors"
+                        onClick={() => { setSubmitted(false); setName(""); setEmail(""); setPhone(""); setMessage(""); setWhatsappUrl(""); }}
+                        className="group inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[#0a2b18] hover:text-[#d4af37] transition-colors cursor-pointer"
                       >
                         Send Another <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                       </button>
@@ -211,9 +272,10 @@ function ContactUsPage() {
                       <div className="pt-6 sm:pt-8 flex justify-end">
                         <button
                           type="submit"
-                          className="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#0a2b18] text-white px-8 sm:px-10 py-3.5 sm:py-4 text-xs sm:text-sm font-bold tracking-widest uppercase overflow-hidden transition-all hover:bg-[#1b4d32] hover:shadow-[0_10px_20px_rgba(10,43,24,0.15)] hover:-translate-y-1 cursor-pointer"
+                          disabled={submitting}
+                          className="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 rounded-full bg-[#0a2b18] text-white px-8 sm:px-10 py-3.5 sm:py-4 text-xs sm:text-sm font-bold tracking-widest uppercase overflow-hidden transition-all hover:bg-[#1b4d32] hover:shadow-[0_10px_20px_rgba(10,43,24,0.15)] hover:-translate-y-1 cursor-pointer disabled:opacity-60"
                         >
-                          <span className="relative z-10">Send Message</span>
+                          <span className="relative z-10">{submitting ? "Sending..." : "Send Message"}</span>
                           <Send className="h-4 w-4 relative z-10 text-[#d4af37] group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                         </button>
                       </div>
