@@ -106,6 +106,7 @@ function AdminPage() {
   const [apiAchievements, setApiAchievements] = useState<any[]>([]);
   const [bestStudents, setBestStudents] = useState<AchievementItem[]>(() => getMergedAchievements([]).all);
   const [galleryImages, setGalleryImages] = useState<any[]>([]);
+  const [apiUniforms, setApiUniforms] = useState<any[]>([]);
   const [uniforms, setUniforms] = useState<any[]>(() => getMergedUniforms([]));
   const [apiHouses, setApiHouses] = useState<any[]>([]);
   const [houses, setHouses] = useState<any[]>(() => getMergedHouses([]));
@@ -652,11 +653,15 @@ function AdminPage() {
         const uniRes = await fetch(`${API_BASE}/school-uniforms/`, { headers });
         if (uniRes.ok) {
           const d = await uniRes.json();
-          setUniforms(getMergedUniforms(d.results || d));
+          const list = d.results || d || [];
+          setApiUniforms(list);
+          setUniforms(getMergedUniforms(list));
         } else {
+          setApiUniforms([]);
           setUniforms(getMergedUniforms([]));
         }
       } catch {
+        setApiUniforms([]);
         setUniforms(getMergedUniforms([]));
       }
 
@@ -901,6 +906,11 @@ function AdminPage() {
         return aId !== idStr && (!nameStr || aSec !== nameStr);
       });
       saveLocalUniformOverride({ deleted: nextDeleted, added: nextAdded });
+      setApiUniforms(prev => prev.filter(item => {
+        const mId = String(item.id || "").toLowerCase().trim();
+        const mSec = (item.section || "").toLowerCase().trim();
+        return mId !== idStr && (!nameStr || mSec !== nameStr);
+      }));
       setUniforms(prev => prev.filter(item => {
         const mId = String(item.id || "").toLowerCase().trim();
         const mSec = (item.section || "").toLowerCase().trim();
@@ -2072,9 +2082,10 @@ function AdminPage() {
       saveLocalUniformOverride({ added: [...curr.added, uniformPayload] });
     }
 
+    let nextApiUniforms = apiUniforms;
     try {
       if (token) {
-        await fetch(url, {
+        const res = await fetch(url, {
           method,
           headers: {
             "Content-Type": "application/json",
@@ -2082,6 +2093,28 @@ function AdminPage() {
           },
           body: JSON.stringify(uniformPayload)
         });
+        if (res.ok) {
+          const saved = await res.json().catch(() => null);
+          if (saved) {
+            const savedIdStr = String(saved.id || "").toLowerCase().trim();
+            nextApiUniforms = isEdit
+              ? apiUniforms.map((u) =>
+                  String(u.id || "").toLowerCase().trim() === savedIdStr ? saved : u
+                )
+              : [...apiUniforms, saved];
+            if (isEdit && !nextApiUniforms.some((u) => String(u.id || "").toLowerCase().trim() === savedIdStr)) {
+              nextApiUniforms = [...apiUniforms, saved];
+            }
+            const afterCurr = getLocalUniformOverrides();
+            const nextAdded = afterCurr.added.filter(
+              (a) => String(a.id || "").toLowerCase().trim() !== String(uniformPayload.id).toLowerCase().trim()
+            );
+            const nextModified = { ...afterCurr.modified };
+            delete nextModified[String(uniformPayload.id)];
+            saveLocalUniformOverride({ added: nextAdded, modified: nextModified });
+            setApiUniforms(nextApiUniforms);
+          }
+        }
       }
     } catch (err) {
       console.warn("Backend uniform sync failed:", err);
@@ -2091,7 +2124,7 @@ function AdminPage() {
     setUniformForm({ section: "", boys_uniform: "", girls_uniform: "" });
     setEditItem(null);
     setActiveDialog(null);
-    setUniforms(getMergedUniforms([]));
+    setUniforms(getMergedUniforms(nextApiUniforms));
   };
 
   const handleHouseSubmit = async (e: React.FormEvent) => {

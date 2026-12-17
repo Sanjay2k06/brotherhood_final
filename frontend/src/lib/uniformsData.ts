@@ -95,10 +95,13 @@ export function getMergedUniforms(apiUniforms?: any[]): SchoolUniformItem[] {
         girls_uniform: apiItem.girls_uniform || "Prescribed school girls uniform with black shoes.",
       };
 
+      const apiMod = overrides.modified[String(apiItem.id)] || (matchKey ? overrides.modified[matchKey] : undefined);
+      const mergedFormatted = apiMod ? { ...formatted, ...apiMod, id: formatted.id } : formatted;
+
       if (matchKey) {
-        map.set(matchKey, { ...map.get(matchKey)!, ...formatted });
+        map.set(matchKey, { ...map.get(matchKey)!, ...mergedFormatted });
       } else {
-        map.set(apiId.toLowerCase() || `uni-${secKey}`, formatted);
+        map.set(apiId.toLowerCase() || `uni-${secKey}`, mergedFormatted);
       }
     });
   }
