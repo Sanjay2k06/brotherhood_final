@@ -142,6 +142,7 @@ function AdminPage() {
   const [pamphletDraftImage, setPamphletDraftImage] = useState("");
   const [pamphletDraftTitle, setPamphletDraftTitle] = useState("Admissions Open");
   const [pamphletSaving, setPamphletSaving] = useState(false);
+  const [uploadingPamphlet, setUploadingPamphlet] = useState(false);
   const [activePageData, setActivePageData] = useState<any>(null);
   const [pageEditorForm, setPageEditorForm] = useState({
     title: "",
@@ -1813,7 +1814,7 @@ function AdminPage() {
   const handlePamphletFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadingImage(true);
+    setUploadingPamphlet(true);
     try {
       if (token) {
         const formData = new FormData();
@@ -1841,7 +1842,7 @@ function AdminPage() {
     } catch {
       toast.error("Failed to upload pamphlet image.");
     } finally {
-      setUploadingImage(false);
+      setUploadingPamphlet(false);
     }
   };
 
@@ -4448,11 +4449,11 @@ function AdminPage() {
                 <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
                   <div>
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider mb-2">
-                      {pamphletConfig.enabled && pamphletConfig.image ? "Active on Home Page (7s Popup)" : "Deleted / Hidden"}
+                      {pamphletConfig.enabled && pamphletConfig.image ? "Active on Home Page (18s Popup)" : "Deleted / Hidden"}
                     </div>
                     <h3 className="font-display text-xl font-bold text-primary">Current Admission Pamphlet</h3>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Appears over the Home page right after the splash screen for 7 seconds (with manual close button).
+                      Appears over the Home page right after the splash screen for 18 seconds (with manual close button).
                     </p>
                   </div>
                   {pamphletConfig.enabled && pamphletConfig.image && (
@@ -4534,10 +4535,10 @@ function AdminPage() {
 
                   <Button
                     type="submit"
-                    disabled={pamphletSaving || uploadingImage || !pamphletDraftImage}
+                    disabled={pamphletSaving || uploadingPamphlet || !pamphletDraftImage}
                     className="w-full rounded-full bg-gradient-gold text-navy-deep font-bold shadow-gold"
                   >
-                    {uploadingImage ? "Uploading Image..." : pamphletSaving ? "Publishing..." : "Post New Pamphlet"}
+                    {uploadingPamphlet ? "Uploading Image..." : pamphletSaving ? "Publishing..." : "Post New Pamphlet"}
                   </Button>
                 </form>
               </Card>

@@ -13,7 +13,7 @@ interface AdmissionPamphletModalProps {
   splashVisible: boolean;
 }
 
-const DISPLAY_DURATION_MS = 7000;
+const DISPLAY_DURATION_MS = 18000;
 
 export function AdmissionPamphletModal({
   pathname,
@@ -21,7 +21,6 @@ export function AdmissionPamphletModal({
 }: AdmissionPamphletModalProps) {
   const [config, setConfig] = useState<AdmissionPamphletConfig | null>(null);
   const [open, setOpen] = useState(false);
-  const [remainingSeconds, setRemainingSeconds] = useState(7);
   const shownForCurrentHomeVisitRef = useRef(false);
 
   // Fetch latest pamphlet config from backend (falls back to default or local override)
@@ -59,21 +58,16 @@ export function AdmissionPamphletModal({
     if (shownForCurrentHomeVisitRef.current) return;
 
     shownForCurrentHomeVisitRef.current = true;
-    setRemainingSeconds(7);
     setOpen(true);
   }, [pathname, splashVisible, config]);
 
-  // 7-second auto-close timer + countdown
+  // 18-second auto-close timer
   useEffect(() => {
     if (!open) return;
 
     const closeTimer = window.setTimeout(() => {
       setOpen(false);
     }, DISPLAY_DURATION_MS);
-
-    const countdownInterval = window.setInterval(() => {
-      setRemainingSeconds((prev) => (prev > 1 ? prev - 1 : 1));
-    }, 1000);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -82,7 +76,6 @@ export function AdmissionPamphletModal({
 
     return () => {
       window.clearTimeout(closeTimer);
-      window.clearInterval(countdownInterval);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
@@ -125,20 +118,8 @@ export function AdmissionPamphletModal({
             <img
               src={resolveGalleryImageSrc(config.image)}
               alt={config.title || "Brotherhood School Admissions Pamphlet"}
-              className="max-w-[90vw] max-h-[82vh] w-auto h-auto object-contain rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.65)] border-2 border-[#d4af37]/50 bg-white"
+              className="max-w-[90vw] max-h-[85vh] w-auto h-auto object-contain rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.65)] border-2 border-[#d4af37]/50 bg-white"
             />
-
-            <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#05140b]/85 border border-[#d4af37]/40 text-white/90 text-xs font-medium backdrop-blur-md">
-              <span>Closing automatically in {remainingSeconds}s</span>
-              <span className="text-white/40">•</span>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="text-[#d4af37] font-semibold hover:underline cursor-pointer"
-              >
-                Close now
-              </button>
-            </div>
           </motion.div>
         </motion.div>
       )}

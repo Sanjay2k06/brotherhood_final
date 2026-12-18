@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
-import image2 from "../../images/aboutimage2.jpg";
-import mainAcademicBuildingImg from "../../images/main-academic-building.jpg";
-import image4 from "../../images/aboutimage4.jpeg";
+import kidsPlayAreaImg from "../../images/kids-play-area.jpg";
+import primaryActivityClassImg from "../../images/primary-activity-class.jpg";
+import kgPrimaryClassroomImg from "../../images/kg-primary-classroom.jpg";
 import biologyLabImg from "../../images/biology-lab.jpg";
 import computerLabImg from "../../images/computer-lab.jpg";
 import libraryImg from "../../images/library.jpg";
@@ -64,16 +64,19 @@ function InfrastructurePage() {
       name: "Kids Play Area",
       desc: "A safe, vibrant, and thoughtfully designed play zone featuring age-appropriate equipment, cushioned surfaces, and interactive outdoor stations that nurture motor skills, joyful exploration, and social interaction among young learners.",
       icon: Smile,
+      image: kidsPlayAreaImg,
     },
     {
-      name: "English Laboratory",
-      desc: "The English Language Laboratory enhances listening, speaking, pronunciation, vocabulary, grammar, reading, and communication skills through audio-visual learning, interactive activities, and language development exercises.",
+      name: "KG & Primary Classroom",
+      desc: "Bright, well-ventilated Kindergarten and Primary classrooms featuring child-friendly seating, visual learning charts, and an engaging environment that nurtures early literacy, numeracy, and joyful learning.",
       icon: MessageSquare,
+      image: kgPrimaryClassroomImg,
     },
     {
       name: "Primary Activity Class",
       desc: "Dedicated activity classrooms equipped with Montessori manipulatives, storytelling corners, art supplies, and hands-on learning kits that foster curiosity, foundational numeracy, creativity, and joyful discovery in the primary years.",
       icon: Palette,
+      image: primaryActivityClassImg,
     },
     {
       name: "Library",
@@ -102,9 +105,9 @@ function InfrastructurePage() {
   ];
 
   const campusPhotos = [
-    { src: image2, caption: "Spacious green courtyards" },
-    { src: mainAcademicBuildingImg, caption: "Brotherhood Matriculation Higher Secondary School" },
-    { src: image4, caption: "Interactive student spaces" },
+    { src: kidsPlayAreaImg, caption: "Kids Play Area" },
+    { src: primaryActivityClassImg, caption: "Primary Activity Class" },
+    { src: kgPrimaryClassroomImg, caption: "KG & Primary Classroom" },
   ];
 
   return (
