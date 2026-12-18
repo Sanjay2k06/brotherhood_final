@@ -19,6 +19,7 @@ import {
 } from "@/lib/eventsData";
 
 // Optimized Images
+import heroMainCampusImg from "../images/hero-main-campus.jpg";
 import aboutImage from "../images/about-campus.jpg";
 import campusImage1 from "../images/christmas-celebrations.jpg";
 import campusImage2 from "../images/campus-courtyard.jpg";
@@ -71,10 +72,11 @@ function RouteComponent() {
 function Hero() {
   return (
     <section className="relative min-h-screen w-full flex items-center justify-start overflow-hidden bg-[#05140b] pt-20 pb-12">
-      {/* Cinematic Background Slideshow */}
+      {/* Static Hero Background Image */}
       <HeroBackgroundSlideshow
+        images={[heroMainCampusImg]}
         imageClassName="w-full h-full object-cover object-center contrast-105"
-        alt="Brotherhood School Campus"
+        alt="Brotherhood Matric Higher Secondary School Campus"
       />
 
       {/* Directional vignette for balanced contrast without image blowout */}
