@@ -91,9 +91,11 @@ function GalleryIndexPage() {
   useEffect(() => {
     setMounted(true);
     const updateWidth = () => {
-      if (window.innerWidth < 390) setFolderWidth(276);
-      else if (window.innerWidth < 640) setFolderWidth(308);
-      else setFolderWidth(330);
+      const vw = window.innerWidth;
+      if (vw < 420) setFolderWidth(Math.max(280, vw - 40));
+      else if (vw < 768) setFolderWidth(360);
+      else if (vw < 1280) setFolderWidth(400);
+      else setFolderWidth(430);
     };
     updateWidth();
     window.addEventListener("resize", updateWidth);
@@ -357,8 +359,8 @@ function GalleryIndexPage() {
                 </p>
               </div>
 
-              {/* Folders Directory: Interactive GlassFolder Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-end justify-items-center gap-x-10 gap-y-12 max-w-6xl mx-auto pt-4">
+              {/* Folders Directory: Large Centered GlassFolder Cards */}
+              <div className="flex flex-wrap items-end justify-center gap-x-12 gap-y-14 max-w-6xl mx-auto pt-4">
                 {rootFolders.map((folder, idx) => {
                   const subs = folder.subfolders || [];
                   const subCount = subs.length;
@@ -378,7 +380,11 @@ function GalleryIndexPage() {
                         }));
 
                   return (
-                    <div key={folder.id} className="flex flex-col items-center gap-4 w-full max-w-[350px]">
+                    <div
+                      key={folder.id}
+                      onClick={() => selectFolder(folder.id)}
+                      className="flex flex-col items-center gap-3 cursor-pointer"
+                    >
                       <GlassFolder
                         label={folder.name}
                         meta={
@@ -395,16 +401,11 @@ function GalleryIndexPage() {
                             ? folderFiles
                             : [{ name: "Ready for Albums", meta: folder.date || "Academic Year", art: "glacier" }]
                         }
-                        action="more"
+                        action="none"
                         width={folderWidth}
-                        appearDelay={idx * 120}
-                        menu={[
-                          {
-                            label: `Open ${folder.name}`,
-                            onSelect: () => selectFolder(folder.id),
-                          },
-                        ]}
-                        onFileSelect={(_, fileIdx) => {
+                        appear={false}
+                        onOpenChange={() => selectFolder(folder.id)}
+                        onFileSelect={(eOrFile, fileIdx) => {
                           if (subCount > 0 && subs[fileIdx]) {
                             selectFolder(subs[fileIdx].id);
                           } else {
@@ -412,20 +413,6 @@ function GalleryIndexPage() {
                           }
                         }}
                       />
-
-                      <div className="text-center space-y-2">
-                        <p className="text-xs text-[#6c8274] line-clamp-2 max-w-[300px] leading-relaxed">
-                          {folder.description}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => selectFolder(folder.id)}
-                          className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#d4af37] hover:text-[#0a2b18] transition-colors shadow-sm cursor-pointer"
-                        >
-                          <span>Open {folder.name}</span>
-                          <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                        </button>
-                      </div>
                     </div>
                   );
                 })}
@@ -453,7 +440,7 @@ function GalleryIndexPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-end justify-items-center gap-x-10 gap-y-12 pt-4">
+                  <div className="flex flex-wrap items-end justify-center gap-x-12 gap-y-14 pt-4">
                     {activeSubfolders.map((sub, sIdx) => {
                       const subFiles: FolderFile[] = sub.photos.slice(0, 4).map((p) => ({
                         name: p.title,
@@ -461,7 +448,11 @@ function GalleryIndexPage() {
                         image: resolveGalleryImageSrc(p.src),
                       }));
                       return (
-                        <div key={sub.id} className="flex flex-col items-center gap-4 w-full max-w-[350px]">
+                        <div
+                          key={sub.id}
+                          onClick={() => selectFolder(sub.id)}
+                          className="flex flex-col items-center gap-3 cursor-pointer"
+                        >
                           <GlassFolder
                             label={sub.name}
                             meta={`${sub.photos.length} ${sub.photos.length === 1 ? "photo" : "photos"}`}
@@ -474,30 +465,12 @@ function GalleryIndexPage() {
                                 ? subFiles
                                 : [{ name: "No photos yet", meta: sub.date || "Empty", art: "glacier" }]
                             }
-                            action="more"
+                            action="none"
                             width={folderWidth}
-                            appearDelay={sIdx * 100}
-                            menu={[
-                              {
-                                label: `Open ${sub.name}`,
-                                onSelect: () => selectFolder(sub.id),
-                              },
-                            ]}
+                            appear={false}
+                            onOpenChange={() => selectFolder(sub.id)}
                             onFileSelect={() => selectFolder(sub.id)}
                           />
-                          <div className="text-center space-y-2">
-                            <p className="text-xs text-[#6c8274] line-clamp-2 max-w-[300px] leading-relaxed">
-                              {sub.description}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => selectFolder(sub.id)}
-                              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#d4af37] hover:text-[#0a2b18] transition-colors shadow-xs cursor-pointer"
-                            >
-                              <span>Open Album</span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
                         </div>
                       );
                     })}
