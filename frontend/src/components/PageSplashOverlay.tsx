@@ -31,10 +31,11 @@ export function PageSplashOverlay({ pathname, onVisibilityChange }: PageSplashOv
       window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     });
 
+    const isInitialMount = pathname === "/";
     const hideTimer = window.setTimeout(() => {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
       setVisible(false);
-    }, 1150);
+    }, isInitialMount ? 650 : 420);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -59,7 +60,7 @@ export function PageSplashOverlay({ pathname, onVisibilityChange }: PageSplashOv
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, y: -16 }}
-          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           onClick={() => setVisible(false)}
           role="status"
           aria-live="polite"

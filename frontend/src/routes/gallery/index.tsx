@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/PageHeader";
 import {
   Folder,
@@ -65,7 +66,27 @@ function GalleryIndexPage() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const [folderWidth, setFolderWidth] = useState(320);
-  const [apiPhotos, setApiPhotos] = useState<any[]>([]);
+
+  const { data: apiPhotos = [] } = useQuery({
+    queryKey: ["gallery-images"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/gallery-images/`);
+      return res.ok ? res.json() : [];
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
+  const { data: pagesData = [] } = useQuery({
+    queryKey: ["pages"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/pages/`);
+      return res.ok ? res.json() : [];
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
   const [deletedFolderIds, setDeletedFolderIds] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("brotherhood_deleted_folders") || "[]");
@@ -89,6 +110,19 @@ function GalleryIndexPage() {
   });
 
   useEffect(() => {
+    const cfg = extractGalleryConfigFromPages(pagesData);
+    if (Object.keys(cfg.customFolderMeta).length > 0) {
+      setCustomFolderMeta((prev) => ({ ...cfg.customFolderMeta, ...prev }));
+    }
+    if (cfg.deletedFolderIds.length > 0) {
+      setDeletedFolderIds((prev) => Array.from(new Set([...cfg.deletedFolderIds, ...prev])));
+    }
+    if (cfg.deletedPhotoIds.length > 0) {
+      setDeletedPhotoIds((prev) => Array.from(new Set([...cfg.deletedPhotoIds, ...prev])));
+    }
+  }, [pagesData]);
+
+  useEffect(() => {
     setMounted(true);
     const updateWidth = () => {
       const vw = window.innerWidth;
@@ -99,33 +133,19 @@ function GalleryIndexPage() {
     };
     updateWidth();
     window.addEventListener("resize", updateWidth);
-    Promise.all([
-      fetch(`${API_BASE}/gallery-images/`).then((res) => (res.ok ? res.json() : [])).catch(() => []),
-      fetch(`${API_BASE}/pages/`).then((res) => (res.ok ? res.json() : [])).catch(() => []),
-    ]).then(([imagesData, pagesData]) => {
-      if (Array.isArray(imagesData) && imagesData.length > 0) {
-        setApiPhotos(imagesData);
-      }
-      const cfg = extractGalleryConfigFromPages(pagesData);
-      if (Object.keys(cfg.customFolderMeta).length > 0) {
-        setCustomFolderMeta((prev) => ({ ...cfg.customFolderMeta, ...prev }));
-      }
-      if (cfg.deletedFolderIds.length > 0) {
-        setDeletedFolderIds((prev) => Array.from(new Set([...cfg.deletedFolderIds, ...prev])));
-      }
-      if (cfg.deletedPhotoIds.length > 0) {
-        setDeletedPhotoIds((prev) => Array.from(new Set([...cfg.deletedPhotoIds, ...prev])));
-      }
-    });
     return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
-  // Build hierarchical + standalone folders tree
-  const galleryTree = buildGalleryTree(
-    apiPhotos,
-    deletedFolderIds,
-    customFolderMeta,
-    deletedPhotoIds
+  // Build hierarchical + standalone folders tree (memoized for instant switching)
+  const galleryTree = useMemo(
+    () =>
+      buildGalleryTree(
+        Array.isArray(apiPhotos) ? apiPhotos : [],
+        deletedFolderIds,
+        customFolderMeta,
+        deletedPhotoIds
+      ),
+    [apiPhotos, deletedFolderIds, customFolderMeta, deletedPhotoIds]
   );
   const rootFolders: GalleryFolderItem[] = galleryTree.rootFolders;
   const allFolders: GalleryFolderItem[] = galleryTree.allFolders;
@@ -393,13 +413,13 @@ function GalleryIndexPage() {
                             : `${totalPhotos} ${totalPhotos === 1 ? "photo" : "photos"}`
                         }
                         tone={idx % 2 === 0 ? "light" : "dark"}
-                        art={idx % 2 === 0 ? "verdant" : "aurora"}
+                        art={totalPhotos > 0 ? "none" : idx % 2 === 0 ? "verdant" : "aurora"}
                         seed={idx + 3}
                         image={totalPhotos > 0 ? getFolderCoverSrc(folder) : undefined}
                         files={
                           folderFiles.length > 0
                             ? folderFiles
-                            : [{ name: "Ready for Albums", meta: folder.date || "Academic Year", art: "glacier" }]
+                            : [{ name: "Academic Year 2026-27", meta: "No 2025 albums" }]
                         }
                         action="none"
                         width={folderWidth}

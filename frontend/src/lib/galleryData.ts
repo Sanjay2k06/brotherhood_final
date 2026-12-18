@@ -392,6 +392,9 @@ export function buildGalleryTree(
       const key = rawCategory.toLowerCase();
       const fId = toFolderId(rawCategory);
 
+      // Strictly prevent 2025-tagged categories from appearing inside Academic Year 2026-27
+      if (key.includes("2026") && key.includes("2025")) return;
+
       if (isDeletedFolder(rawCategory, fId)) return;
       if (
         (img.id && isDeletedPhoto(String(img.id))) ||
@@ -502,5 +505,5 @@ export function getFolderCoverSrc(folder: GalleryFolderItem): string {
       return resolveGalleryImageSrc(sub.photos[0].src);
     }
   }
-  return resolveGalleryImageSrc("");
+  return "";
 }
