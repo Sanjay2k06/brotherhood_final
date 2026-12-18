@@ -81,28 +81,37 @@ export function formatBestStudentGrade(className: string, section: string): stri
   return sec ? `${cls} - ${sec}` : cls;
 }
 
-export function groupBestStudentsByClassAndSection(items: AchievementItem[]) {
+export function groupBestStudentsByStandard(items: AchievementItem[]) {
   const classOrder = [...PRIMARY_BEST_CLASSES, ...SECONDARY_BEST_CLASSES];
-  const groups = new Map<string, { className: string; section: string; items: AchievementItem[] }>();
+  const groups = new Map<string, { className: string; items: AchievementItem[] }>();
 
   items.forEach((item) => {
     const parsed = parseBestStudentGrade(item.grade);
-    const key = `${parsed.className}__${parsed.section}`;
+    const key = parsed.className.toLowerCase();
     if (!groups.has(key)) {
-      groups.set(key, { className: parsed.className, section: parsed.section, items: [] });
+      groups.set(key, { className: parsed.className, items: [] });
     }
     groups.get(key)!.items.push(item);
   });
 
-  return Array.from(groups.values()).sort((a, b) => {
-    const idxA = classOrder.findIndex((c) => c.toLowerCase() === a.className.toLowerCase());
-    const idxB = classOrder.findIndex((c) => c.toLowerCase() === b.className.toLowerCase());
-    if (idxA !== -1 && idxB !== -1 && idxA !== idxB) return idxA - idxB;
-    if (idxA !== -1 && idxB === -1) return -1;
-    if (idxA === -1 && idxB !== -1) return 1;
-    if (a.className !== b.className) return a.className.localeCompare(b.className);
-    return a.section.localeCompare(b.section);
-  });
+  return Array.from(groups.values())
+    .map((grp) => ({
+      className: grp.className,
+      items: [...grp.items].sort((a, b) => {
+        const secA = parseBestStudentGrade(a.grade).section;
+        const secB = parseBestStudentGrade(b.grade).section;
+        if (secA !== secB) return secA.localeCompare(secB);
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      }),
+    }))
+    .sort((a, b) => {
+      const idxA = classOrder.findIndex((c) => c.toLowerCase() === a.className.toLowerCase());
+      const idxB = classOrder.findIndex((c) => c.toLowerCase() === b.className.toLowerCase());
+      if (idxA !== -1 && idxB !== -1 && idxA !== idxB) return idxA - idxB;
+      if (idxA !== -1 && idxB === -1) return -1;
+      if (idxA === -1 && idxB !== -1) return 1;
+      return a.className.localeCompare(b.className);
+    });
 }
 
 export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [

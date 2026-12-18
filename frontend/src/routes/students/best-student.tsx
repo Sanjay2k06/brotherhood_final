@@ -7,7 +7,7 @@ import { API_BASE } from "@/config";
 import {
   getMergedAchievements,
   inferBestStudentWing,
-  groupBestStudentsByClassAndSection,
+  groupBestStudentsByStandard,
   AchievementItem,
 } from "@/lib/achievementsData";
 import { resolveGalleryImageSrc } from "@/lib/galleryData";
@@ -111,14 +111,14 @@ function BestStudentPage() {
     (s) => inferBestStudentWing(s.grade, s.stream) === "Secondary"
   );
 
-  const primaryGroups = groupBestStudentsByClassAndSection(primaryStudents);
-  const secondaryGroups = groupBestStudentsByClassAndSection(secondaryStudents);
+  const primaryGroups = groupBestStudentsByStandard(primaryStudents);
+  const secondaryGroups = groupBestStudentsByStandard(secondaryStudents);
 
   const renderWingSection = (
     wingTitle: string,
     wingSubtitle: string,
     accentBadgeClass: string,
-    groups: { className: string; section: string; items: AchievementItem[] }[]
+    groups: { className: string; items: AchievementItem[] }[]
   ) => (
     <div className="space-y-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#0a2b18]/10 pb-5">
@@ -131,7 +131,7 @@ function BestStudentPage() {
           </h3>
         </div>
         <span className="text-xs font-semibold uppercase tracking-widest text-[#6c8274]">
-          {groups.reduce((acc, g) => acc + g.items.length, 0)} Honorees · {groups.length} Class Sections
+          {groups.reduce((acc, g) => acc + g.items.length, 0)} Honorees · {groups.length} Standards
         </span>
       </div>
 
@@ -142,16 +142,16 @@ function BestStudentPage() {
       ) : (
         <div className="space-y-12">
           {groups.map((grp) => (
-            <div key={`${grp.className}-${grp.section}`} className="space-y-5">
+            <div key={grp.className} className="space-y-5">
               <div className="flex items-center gap-3">
                 <span className="px-4 py-1.5 rounded-full bg-[#0a2b18] text-[#d4af37] text-xs font-bold uppercase tracking-widest">
-                  {grp.className} · Section {grp.section}
+                  {grp.className}
                 </span>
                 <div className="h-[1px] flex-1 bg-[#0a2b18]/10" />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
                 {grp.items.map((student, idx) => {
-                  const cardKey = student.id || `${grp.className}-${grp.section}-${student.name}-${idx}`;
+                  const cardKey = student.id || `${grp.className}-${student.name}-${idx}`;
                   return (
                     <FlipCard
                       key={cardKey}

@@ -43,7 +43,7 @@ import {
   AchievementType,
   getCategoryOfAchievement,
   inferBestStudentWing,
-  groupBestStudentsByClassAndSection,
+  groupBestStudentsByStandard,
 } from "@/lib/achievementsData";
 import { resolveGalleryImageSrc } from "@/lib/galleryData";
 
@@ -686,7 +686,7 @@ export function AchievementListManager({
       badgeClass: string,
       items: AchievementItem[]
     ) => {
-      const groups = groupBestStudentsByClassAndSection(items);
+      const groups = groupBestStudentsByStandard(items);
       return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
@@ -697,7 +697,7 @@ export function AchievementListManager({
               <h4 className="font-display text-base sm:text-lg font-bold text-primary">{title}</h4>
             </div>
             <span className="text-xs font-semibold text-muted-foreground">
-              {items.length} Students · {groups.length} Class Sections
+              {items.length} Students · {groups.length} Standards
             </span>
           </div>
 
@@ -708,10 +708,10 @@ export function AchievementListManager({
           ) : (
             <div className="space-y-5">
               {groups.map((grp) => (
-                <div key={`${grp.className}-${grp.section}`} className="space-y-2.5">
+                <div key={grp.className} className="space-y-2.5">
                   <div className="flex items-center gap-2">
                     <span className="px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold">
-                      {grp.className} · Section {grp.section}
+                      {grp.className}
                     </span>
                     <div className="h-[1px] flex-1 bg-border/60" />
                   </div>
