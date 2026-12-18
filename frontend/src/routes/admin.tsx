@@ -208,6 +208,14 @@ function AdminPage() {
     photoDescription: "",
     image: ""
   });
+  const [editFolderForm, setEditFolderForm] = useState({
+    originalPath: "",
+    originalId: "",
+    parentPath: "",
+    name: "",
+    description: "",
+    date: "",
+  });
   const [uniformForm, setUniformForm] = useState({
     section: "", boys_uniform: "", girls_uniform: ""
   });
@@ -1920,7 +1928,7 @@ function AdminPage() {
       mode,
       parentPath: normalizeFolderPath(parentPath),
       name: "",
-      subfoldersText: mode === "parent_with_subfolders" ? "2025, 2026" : "",
+      subfoldersText: mode === "parent_with_subfolders" ? "Pongal Celebration, Teachers Day" : "",
       description: "",
       date: "",
       photoTitle: "",
@@ -1928,6 +1936,112 @@ function AdminPage() {
       image: "",
     });
     setActiveDialog("new_folder");
+  };
+
+  const openEditFolderDialog = (folder: {
+    id: string;
+    path: string;
+    name: string;
+    parentPath: string | null;
+    description: string;
+    date: string;
+  }) => {
+    setEditFolderForm({
+      originalPath: folder.path,
+      originalId: folder.id,
+      parentPath: folder.parentPath || "",
+      name: folder.name,
+      description: folder.description || "",
+      date: folder.date || "",
+    });
+    setActiveDialog("edit_folder");
+  };
+
+  const handleEditFolderSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = editFolderForm.name.trim().replace(/[/>]+/g, " ").trim();
+    if (!cleanName) {
+      toast.error("Folder name cannot be empty.");
+      return;
+    }
+
+    const oldPath = normalizeFolderPath(editFolderForm.originalPath);
+    const parent = editFolderForm.parentPath ? normalizeFolderPath(editFolderForm.parentPath) : "";
+    const newPath = parent ? `${parent}${FOLDER_PATH_SEP}${cleanName}` : cleanName;
+    const renamed = oldPath.toLowerCase() !== newPath.toLowerCase();
+
+    const nextMeta = { ...customFolderMeta };
+    if (renamed) {
+      const oldPrefix = `${oldPath}${FOLDER_PATH_SEP}`;
+      Object.keys(nextMeta).forEach((k) => {
+        if (k.toLowerCase() === oldPath.toLowerCase()) {
+          delete nextMeta[k];
+        } else if (k.toLowerCase().startsWith(oldPrefix.toLowerCase())) {
+          const suffix = k.slice(oldPrefix.length);
+          const metaVal = nextMeta[k];
+          delete nextMeta[k];
+          nextMeta[`${newPath}${FOLDER_PATH_SEP}${suffix}`] = metaVal;
+        }
+      });
+    }
+    nextMeta[newPath] = {
+      description: editFolderForm.description.trim() || `${cleanName} photo album`,
+      date: editFolderForm.date.trim() || "Recent",
+    };
+
+    // If renamed, hide the old default folder ID so it doesn't reappear alongside the renamed one
+    let nextDeletedFolders = deletedFolderIds;
+    if (renamed && editFolderForm.originalId && !deletedFolderIds.includes(editFolderForm.originalId.toLowerCase())) {
+      nextDeletedFolders = Array.from(new Set([...deletedFolderIds, editFolderForm.originalId.toLowerCase(), oldPath.toLowerCase()]));
+      setDeletedFolderIds(nextDeletedFolders);
+      try { localStorage.setItem("brotherhood_deleted_folders", JSON.stringify(nextDeletedFolders)); } catch {}
+    }
+
+    setCustomFolderMeta(nextMeta);
+    try { localStorage.setItem("brotherhood_custom_folders", JSON.stringify(nextMeta)); } catch {}
+    await syncGalleryConfigToBackend(nextMeta, nextDeletedFolders, deletedPhotoIds);
+
+    // Move any API photos under the renamed folder path
+    if (renamed && token) {
+      const oldPrefix = `${oldPath}${FOLDER_PATH_SEP}`;
+      const affectedPhotos = galleryImages.filter((img) => {
+        const cat = normalizeFolderPath(img.category || "");
+        return cat.toLowerCase() === oldPath.toLowerCase() || cat.toLowerCase().startsWith(oldPrefix.toLowerCase());
+      });
+      for (const img of affectedPhotos) {
+        if (!isValidUUID(img.id)) continue;
+        const cat = normalizeFolderPath(img.category || "");
+        const updatedCat =
+          cat.toLowerCase() === oldPath.toLowerCase()
+            ? newPath
+            : `${newPath}${FOLDER_PATH_SEP}${cat.slice(oldPrefix.length)}`;
+        try {
+          await fetch(`${API_BASE}/gallery-images/${img.id}/`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              title: img.title,
+              description: img.description,
+              image: img.image,
+              category: updatedCat,
+            }),
+          });
+        } catch {}
+      }
+      fetchAllData();
+    }
+
+    if (selectedGalleryFolder && normalizeFolderPath(selectedGalleryFolder).toLowerCase() === oldPath.toLowerCase()) {
+      setSelectedGalleryFolder(newPath);
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["gallery-images"] });
+    queryClient.invalidateQueries({ queryKey: ["pages"] });
+    setActiveDialog(null);
+    toast.success(`Updated "${newPath}"!`);
   };
 
   const handleNewFolderSubmit = async (e: React.FormEvent) => {
@@ -3973,11 +4087,18 @@ function AdminPage() {
                                   onClick={() => setSelectedGalleryFolder(folder.path)}
                                   className="relative aspect-[16/10] overflow-hidden bg-muted/40 cursor-pointer"
                                 >
-                                  <img
-                                    src={coverImg}
-                                    alt={folder.name}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                  />
+                                  {coverImg ? (
+                                    <img
+                                      src={coverImg}
+                                      alt={folder.name}
+                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0a2b18]/10 to-[#d4af37]/15 text-primary/60 gap-1.5">
+                                      <FolderOpen className="h-9 w-9 text-gold" />
+                                      <span className="text-[11px] font-semibold uppercase tracking-wider">Empty Academic Year</span>
+                                    </div>
+                                  )}
                                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
 
                                   {/* Folder Type + Counts */}
@@ -4075,6 +4196,15 @@ function AdminPage() {
                                         }}
                                       >
                                         <Plus className="h-3 w-3" /> Photo
+                                      </Button>
+                                      <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 rounded-full text-primary hover:bg-gold/20"
+                                        title={`Edit "${folder.name}"`}
+                                        onClick={() => openEditFolderDialog(folder)}
+                                      >
+                                        <Edit className="h-3.5 w-3.5" />
                                       </Button>
                                       <Button
                                         size="icon"
@@ -4195,6 +4325,16 @@ function AdminPage() {
                       >
                         <Plus className="h-3.5 w-3.5" /> Upload Photo Here
                       </Button>
+                      {currentFolder && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditFolderDialog(currentFolder)}
+                          className="rounded-full border-primary/30 text-primary hover:bg-primary/10 text-xs gap-1.5"
+                        >
+                          <Edit className="h-3.5 w-3.5" /> Edit Folder
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -4259,11 +4399,17 @@ function AdminPage() {
                                 onClick={() => setSelectedGalleryFolder(sub.path)}
                                 className="relative aspect-[16/9] overflow-hidden bg-muted/40 cursor-pointer"
                               >
-                                <img
-                                  src={getFolderCoverSrc(sub)}
-                                  alt={sub.name}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                />
+                                {getFolderCoverSrc(sub) ? (
+                                  <img
+                                    src={getFolderCoverSrc(sub)}
+                                    alt={sub.name}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0a2b18]/10 to-[#d4af37]/15">
+                                    <FolderOpen className="h-8 w-8 text-gold" />
+                                  </div>
+                                )}
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                                 <div className="absolute top-2.5 left-2.5">
                                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/65 text-gold border border-gold/30">
@@ -4308,6 +4454,15 @@ function AdminPage() {
                                       }}
                                     >
                                       <Plus className="h-3 w-3" /> Photo
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full text-primary hover:bg-gold/20"
+                                      title={`Edit "${sub.name}"`}
+                                      onClick={() => openEditFolderDialog(sub)}
+                                    >
+                                      <Edit className="h-3.5 w-3.5" />
                                     </Button>
                                     <Button
                                       size="icon"
@@ -6802,9 +6957,9 @@ function AdminPage() {
               >
                 <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="standalone">Separate Folder (Add photos directly — no subfolder)</SelectItem>
-                  <SelectItem value="parent_with_subfolders">Event Folder + Subfolders (e.g. Annual Day → 2025, 2026)</SelectItem>
-                  <SelectItem value="subfolder">Subfolder inside an existing Folder</SelectItem>
+                  <SelectItem value="standalone">New Academic Year (or Standalone Folder)</SelectItem>
+                  <SelectItem value="parent_with_subfolders">New Academic Year + Event Subfolders (e.g. Academic Year 2027-28)</SelectItem>
+                  <SelectItem value="subfolder">Event Subfolder inside an existing Academic Year</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -6840,10 +6995,10 @@ function AdminPage() {
                 id="nf-name"
                 placeholder={
                   newFolderForm.mode === "subfolder"
-                    ? "e.g. Annual Day 2027"
+                    ? "e.g. Pongal Celebration or Teachers Day"
                     : newFolderForm.mode === "parent_with_subfolders"
-                      ? "e.g. Annual Day or Sports Day"
-                      : "e.g. Science Fair or Campus Memories"
+                      ? "e.g. Academic Year 2027-28"
+                      : "e.g. Academic Year 2027-28"
                 }
                 value={newFolderForm.name}
                 onChange={(e) => setNewFolderForm(prev => ({ ...prev, name: e.target.value }))}
@@ -6858,12 +7013,12 @@ function AdminPage() {
                 </Label>
                 <Input
                   id="nf-subfolders"
-                  placeholder="e.g. 2025, 2026"
+                  placeholder="e.g. Pongal Celebration, Teachers Day"
                   value={newFolderForm.subfoldersText}
                   onChange={(e) => setNewFolderForm((prev) => ({ ...prev, subfoldersText: e.target.value }))}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Example: Entering &quot;Annual Day&quot; with &quot;2025, 2026&quot; creates Annual Day → Annual Day 2025 &amp; Annual Day 2026.
+                  Example: Entering &quot;Academic Year 2027-28&quot; with &quot;Pongal Celebration, Teachers Day&quot; creates Academic Year 2027-28 → Pongal Celebration &amp; Teachers Day.
                 </p>
               </div>
             )}
@@ -6907,6 +7062,61 @@ function AdminPage() {
             <DialogFooter className="pt-4">
               <Button type="submit" className="rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">
                 Create Folder
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* 5C. Edit / Modify Academic Year or Folder Dialog */}
+      <Dialog open={activeDialog === "edit_folder"} onOpenChange={(open) => setActiveDialog(open ? "edit_folder" : null)}>
+        <DialogContent className="w-[95vw] max-w-md rounded-3xl bg-card border border-gold/30 max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl text-primary font-bold">
+              Edit {editFolderForm.parentPath ? "Event Folder" : "Academic Year / Folder"}
+            </DialogTitle>
+            <DialogDescription>
+              Rename or update description and year details. Changes sync immediately to the public Gallery page.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditFolderSubmit} className="space-y-4 pt-3">
+            {editFolderForm.parentPath && (
+              <div className="space-y-1">
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">Inside Academic Year / Parent</Label>
+                <Input value={editFolderForm.parentPath} disabled className="bg-muted cursor-not-allowed" />
+              </div>
+            )}
+            <div className="space-y-1">
+              <Label htmlFor="ef-name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                {editFolderForm.parentPath ? "Event Folder Name" : "Academic Year / Folder Name"}
+              </Label>
+              <Input
+                id="ef-name"
+                value={editFolderForm.name}
+                onChange={(e) => setEditFolderForm(prev => ({ ...prev, name: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="ef-desc" className="text-xs uppercase tracking-wide text-muted-foreground">Description</Label>
+              <Textarea
+                id="ef-desc"
+                value={editFolderForm.description}
+                onChange={(e) => setEditFolderForm(prev => ({ ...prev, description: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="ef-date" className="text-xs uppercase tracking-wide text-muted-foreground">Academic Year / Date Label</Label>
+              <Input
+                id="ef-date"
+                placeholder="e.g. 2026-27 or January 2026"
+                value={editFolderForm.date}
+                onChange={(e) => setEditFolderForm(prev => ({ ...prev, date: e.target.value }))}
+              />
+            </div>
+            <DialogFooter className="pt-4">
+              <Button type="submit" className="rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">
+                Save Changes
               </Button>
             </DialogFooter>
           </form>
