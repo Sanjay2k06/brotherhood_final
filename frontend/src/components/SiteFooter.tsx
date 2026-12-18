@@ -57,13 +57,14 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <h4 className="text-base sm:text-lg font-bold text-[#2d0851] uppercase tracking-widest mb-4 border-b-2 border-[#8a610c]/50 pb-1.5 inline-block">Portals</h4>
+          <h4 className="text-base sm:text-lg font-bold text-[#2d0851] uppercase tracking-widest mb-4 border-b-2 border-[#8a610c]/50 pb-1.5 inline-block">Campus Life</h4>
           <ul className="space-y-3 text-base font-semibold text-[#13261b]">
-            <li>Parent Portal</li>
-            <li>Student Portal</li>
-            <li>Alumni Network</li>
-            <li>Careers</li>
-            <li>Downloads</li>
+            <li><Link to="/teachers" className="hover:text-[#2d0851] transition-colors">Teachers</Link></li>
+            <li><Link to="/students/student-leaders" className="hover:text-[#2d0851] transition-colors">Student Leaders</Link></li>
+            <li><Link to="/students/achievements" className="hover:text-[#2d0851] transition-colors">Achievements</Link></li>
+            <li><Link to="/gallery" className="hover:text-[#2d0851] transition-colors">Photo Gallery</Link></li>
+            <li><Link to="/calendar" className="hover:text-[#2d0851] transition-colors">Events &amp; Calendar</Link></li>
+            <li><Link to="/association/alumni" className="hover:text-[#2d0851] transition-colors">Alumni</Link></li>
           </ul>
         </div>
         <div>
@@ -71,7 +72,7 @@ export function SiteFooter() {
           <ul className="space-y-3.5 text-base font-semibold text-[#13261b]">
             <li className="flex gap-2.5"><MapPin className="h-5 w-5 text-[#b91c1c] shrink-0 mt-0.5" /> <span className="break-words">2nd Street, Kazura Garden, Neelankarai, Palavakkam, Chennai 600041</span></li>
             <li className="flex gap-2.5"><Phone className="h-5 w-5 text-[#8a610c] shrink-0 mt-0.5" /> <span className="break-words">044-2440133 · 98842 04848</span></li>
-            <li className="flex gap-2.5"><Mail className="h-5 w-5 text-[#2d0851] shrink-0 mt-0.5" /> <span className="break-all">info@brotherhoodschool.edu.in</span></li>
+            <li className="flex gap-2.5"><Mail className="h-5 w-5 text-[#2d0851] shrink-0 mt-0.5" /> <span className="text-[15px] sm:text-base whitespace-nowrap">info@brotherhoodschool.edu.in</span></li>
           </ul>
         </div>
       </div>
