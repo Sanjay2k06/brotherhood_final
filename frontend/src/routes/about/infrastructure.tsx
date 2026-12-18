@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import image2 from "../../images/aboutimage2.jpg";
-import image3 from "../../images/aboutimage3.jpg";
+import mainAcademicBuildingImg from "../../images/main-academic-building.jpg";
 import image4 from "../../images/aboutimage4.jpeg";
 import biologyLabImg from "../../images/biology-lab.jpg";
 import computerLabImg from "../../images/computer-lab.jpg";
@@ -103,7 +103,7 @@ function InfrastructurePage() {
 
   const campusPhotos = [
     { src: image2, caption: "Spacious green courtyards" },
-    { src: image3, caption: "Main academic building" },
+    { src: mainAcademicBuildingImg, caption: "Brotherhood Matriculation Higher Secondary School" },
     { src: image4, caption: "Interactive student spaces" },
   ];
 
@@ -206,10 +206,6 @@ function InfrastructurePage() {
              >
                <div className="flex-1 rounded-[2rem] overflow-hidden group relative">
                  <img src={campusPhotos[1].src} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt={campusPhotos[1].caption} />
-                 <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/90 via-transparent to-transparent"></div>
-                 <div className="absolute bottom-6 left-6">
-                   <p className="font-serif text-lg text-white">{campusPhotos[1].caption}</p>
-                 </div>
                </div>
                <div className="flex-1 rounded-[2rem] overflow-hidden group relative">
                  <img src={campusPhotos[2].src} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt={campusPhotos[2].caption} />
