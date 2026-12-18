@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { MapPin, Phone, Mail, Clock, MessageCircle, Send, Sparkles, Building, ChevronRight, Bus, Car, Navigation } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, MessageCircle, Send, Sparkles, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { API_BASE } from "@/config";
@@ -124,7 +124,7 @@ function ContactUsPage() {
             <motion.div variants={fadeUp} className="space-y-4 sm:space-y-6">
               {[
                 { icon: MapPin, label: "Campus Address", detail: "2nd Street, Kazura Garden, Neelankarai, Chennai 600041" },
-                { icon: Phone, label: "Direct Lines & Directory", detail: "Helpdesk: 044-2440133 · 98842 04848\nPrimary Principal: 98415 27192\nSenior Principal: 98842 66448\nCoordinator: 98400 67274\nCampus Manager: 98845 50431\nDrivers: 72009 19168 / 96000 42447" },
+                { icon: Phone, label: "Direct Lines & Directory", detail: "Helpdesk: 044-2440133 · 98842 04848\nPrimary Principal: 98415 27792\nSenior Principal: 98842 04848\nAcademic Coordinator: 98400 67274\nCampus Manager: 98845 50431\nDrivers: 72009 19168 / 96000 42447" },
                 { icon: Mail, label: "Email Address", detail: "brotherhood2005@gmail.com" },
                 { icon: Clock, label: "Working Hours", detail: "Mon – Fri: 8:30 AM – 3:30 PM\nSat: 9:00 AM – 12:30 PM" },
               ].map((info) => (
@@ -290,48 +290,14 @@ function ContactUsPage() {
 
       {/* Edge-to-Edge Map Section */}
       <section className="relative h-[80vh] min-h-[500px] sm:min-h-[600px] w-full bg-[#e2e8f0] overflow-hidden">
-        <div className="absolute inset-0 bg-[#0a2b18]/10 pointer-events-none z-10"></div>
         <iframe
           title="Brotherhood School Google Map Location"
-          src="https://www.google.com/maps?q=Neelankarai,+Palavakkam,+Chennai,+Tamil+Nadu+600041&output=embed"
-          className="w-full h-full grayscale-[20%] contrast-[1.1] opacity-90"
+          src="https://maps.google.com/maps?q=Brotherhood+Matriculation+Higher+Secondary+School,+2nd+Street,+Kazura+Garden,+Neelankarai,+Chennai+600041&t=&z=16&ie=UTF8&iwloc=&output=embed"
+          className="w-full h-full border-0"
           loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
         />
-        
-        {/* Floating Campus Badge over Map */}
-        <div className="absolute top-4 left-4 right-4 sm:right-auto sm:top-10 sm:left-10 md:left-20 z-20 bg-white/95 backdrop-blur-md p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm border border-white">
-          <div className="w-14 h-14 rounded-full bg-[#1b4d32] flex items-center justify-center mb-6 shadow-lg">
-            <Building className="h-6 w-6 text-white" />
-          </div>
-          <h3 className="font-serif text-3xl text-[#0a2b18] mb-2">Neelankarai Campus</h3>
-          <p className="text-[#718096] text-sm font-light leading-relaxed mb-6 pb-6 border-b border-[#e2e8f0]">2nd Street, Kazura Garden, Neelankarai, Palavakkam, Chennai, Tamil Nadu 600041</p>
-          
-          <div className="space-y-6">
-            <div className="flex gap-4">
-              <Bus className="h-5 w-5 text-[#d4af37] shrink-0" />
-              <div>
-                <h4 className="text-[10px] uppercase tracking-widest text-[#0a2b18] font-bold mb-1">By Bus</h4>
-                <p className="text-[#718096] text-xs font-light leading-relaxed">Get down at Neelankarai Bus Stop on East Coast Road (ECR). The school is a 5-minute walk down 2nd Street.</p>
-              </div>
-            </div>
-            
-            <div className="flex gap-4">
-              <Car className="h-5 w-5 text-[#d4af37] shrink-0" />
-              <div>
-                <h4 className="text-[10px] uppercase tracking-widest text-[#0a2b18] font-bold mb-1">By Car / Two-Wheeler</h4>
-                <p className="text-[#718096] text-xs font-light leading-relaxed">Drive down ECR towards Neelankarai. Turn into Kazura Garden Street and proceed to 2nd Street.</p>
-              </div>
-            </div>
-            
-            <div className="flex gap-4">
-              <Navigation className="h-5 w-5 text-[#d4af37] shrink-0" />
-              <div>
-                <h4 className="text-[10px] uppercase tracking-widest text-[#0a2b18] font-bold mb-1">Landmarks</h4>
-                <p className="text-[#718096] text-xs font-light leading-relaxed">Located near Kazura Garden Children's Park.</p>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
     </div>
   );
