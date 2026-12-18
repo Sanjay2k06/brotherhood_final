@@ -18,6 +18,93 @@ export interface AchievementItem {
   sort_order?: number;
 }
 
+export const PRIMARY_BEST_CLASSES = [
+  "Pre-KG",
+  "LKG",
+  "UKG",
+  "Std I",
+  "Std II",
+  "Std III",
+  "Std IV",
+  "Std V",
+] as const;
+
+export const SECONDARY_BEST_CLASSES = [
+  "Class VI",
+  "Class VII",
+  "Class VIII",
+  "Class IX",
+  "Class X",
+  "Class XI",
+  "Class XII",
+] as const;
+
+export const BEST_STUDENT_SECTIONS = ["A", "B", "C", "D"] as const;
+
+export function inferBestStudentWing(grade?: string, stream?: string): "Primary" | "Secondary" {
+  const combined = `${grade || ""} ${stream || ""}`.trim().toLowerCase();
+  if (combined.includes("primary")) return "Primary";
+  if (combined.includes("secondary") || combined.includes("senior")) return "Secondary";
+  if (
+    /\b(pre-?kg|lkg|ukg|nursery|kg|std\.?\s*(i|ii|iii|iv|v|1|2|3|4|5)|class\s*(i|ii|iii|iv|v|1|2|3|4|5))\b/i.test(
+      combined
+    )
+  ) {
+    return "Primary";
+  }
+  return "Secondary";
+}
+
+export function parseBestStudentGrade(grade?: string): {
+  wing: "Primary" | "Secondary";
+  className: string;
+  section: string;
+} {
+  const raw = (grade || "").trim();
+  const wing = inferBestStudentWing(raw);
+  const secMatch = raw.match(/(?:sec(?:tion)?\s*[-:.]?\s*|-\s*)([A-D])\b/i);
+  const section = secMatch ? secMatch[1].toUpperCase() : "A";
+  let className = raw
+    .replace(/\s*[-–·]\s*(?:sec(?:tion)?\s*)?[A-D]\b/i, "")
+    .replace(/\s*\(?\s*sec(?:tion)?\s*[A-D]\s*\)?/i, "")
+    .trim();
+  if (!className) {
+    className = wing === "Primary" ? "Std V" : "Class XII";
+  }
+  return { wing, className, section };
+}
+
+export function formatBestStudentGrade(className: string, section: string): string {
+  const cls = (className || "").trim();
+  const sec = (section || "").trim().toUpperCase();
+  if (!cls) return "";
+  return sec ? `${cls} - ${sec}` : cls;
+}
+
+export function groupBestStudentsByClassAndSection(items: AchievementItem[]) {
+  const classOrder = [...PRIMARY_BEST_CLASSES, ...SECONDARY_BEST_CLASSES];
+  const groups = new Map<string, { className: string; section: string; items: AchievementItem[] }>();
+
+  items.forEach((item) => {
+    const parsed = parseBestStudentGrade(item.grade);
+    const key = `${parsed.className}__${parsed.section}`;
+    if (!groups.has(key)) {
+      groups.set(key, { className: parsed.className, section: parsed.section, items: [] });
+    }
+    groups.get(key)!.items.push(item);
+  });
+
+  return Array.from(groups.values()).sort((a, b) => {
+    const idxA = classOrder.findIndex((c) => c.toLowerCase() === a.className.toLowerCase());
+    const idxB = classOrder.findIndex((c) => c.toLowerCase() === b.className.toLowerCase());
+    if (idxA !== -1 && idxB !== -1 && idxA !== idxB) return idxA - idxB;
+    if (idxA !== -1 && idxB === -1) return -1;
+    if (idxA === -1 && idxB !== -1) return 1;
+    if (a.className !== b.className) return a.className.localeCompare(b.className);
+    return a.section.localeCompare(b.section);
+  });
+}
+
 export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
   // 1. BEST STUDENTS OF THE MONTH (6)
   {
@@ -73,6 +160,51 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     name: "Miss K. Sneha",
     grade: "Class XII-C",
     reason: "Consistent academic performance of 95%+ marks and dedicated library club student helper.",
+  },
+  {
+    id: "ach-bs-p1",
+    external_id: "ach-bs-p1",
+    type: "best_student",
+    title: "Best Student of the Month",
+    name: "Master S. Aarav",
+    grade: "Std I - A",
+    reason: "Cheerful classroom participation, neat handwriting, and helpfulness to classmates.",
+  },
+  {
+    id: "ach-bs-p2",
+    external_id: "ach-bs-p2",
+    type: "best_student",
+    title: "Best Student of the Month",
+    name: "Miss R. Diya",
+    grade: "Std II - A",
+    reason: "Outstanding recitation in morning assembly and consistent reading progress.",
+  },
+  {
+    id: "ach-bs-p3",
+    external_id: "ach-bs-p3",
+    type: "best_student",
+    title: "Best Student of the Month",
+    name: "Master K. Pranav",
+    grade: "Std III - A",
+    reason: "Excellence in mental arithmetic and active participation in primary science corner.",
+  },
+  {
+    id: "ach-bs-p4",
+    external_id: "ach-bs-p4",
+    type: "best_student",
+    title: "Best Student of the Month",
+    name: "Miss A. Niharika",
+    grade: "Std IV - A",
+    reason: "Exemplary discipline, creative art projects, and leadership in eco-club activities.",
+  },
+  {
+    id: "ach-bs-p5",
+    external_id: "ach-bs-p5",
+    type: "best_student",
+    title: "Best Student of the Month",
+    name: "Master D. Karthik",
+    grade: "Std V - A",
+    reason: "Top academic rank in Primary Wing and exemplary sportsmanship in inter-house games.",
   },
 
   // 2. SCHOOL TOPPERS (6)

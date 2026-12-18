@@ -4,7 +4,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { motion } from "motion/react";
 import { Award, Star } from "lucide-react";
 import { API_BASE } from "@/config";
-import { getMergedAchievements } from "@/lib/achievementsData";
+import {
+  getMergedAchievements,
+  inferBestStudentWing,
+  groupBestStudentsByClassAndSection,
+  AchievementItem,
+} from "@/lib/achievementsData";
 import { resolveGalleryImageSrc } from "@/lib/galleryData";
 
 const fadeUp = {
@@ -78,8 +83,9 @@ function FlipCard({ student, idx, isFlipped, onFlip }: { student: any, idx: numb
 }
 
 function BestStudentPage() {
-  const [flippedIndex, setFlippedIndex] = useState<number | null>(null);
-  const [currentAwardees, setCurrentAwardees] = useState<any[]>([]);
+  const [flippedId, setFlippedId] = useState<string | number | null>(null);
+  const [wingTab, setWingTab] = useState<"all" | "Primary" | "Secondary">("all");
+  const [currentAwardees, setCurrentAwardees] = useState<AchievementItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -98,6 +104,72 @@ function BestStudentPage() {
       });
   }, []);
 
+  const primaryStudents = currentAwardees.filter(
+    (s) => inferBestStudentWing(s.grade, s.stream) === "Primary"
+  );
+  const secondaryStudents = currentAwardees.filter(
+    (s) => inferBestStudentWing(s.grade, s.stream) === "Secondary"
+  );
+
+  const primaryGroups = groupBestStudentsByClassAndSection(primaryStudents);
+  const secondaryGroups = groupBestStudentsByClassAndSection(secondaryStudents);
+
+  const renderWingSection = (
+    wingTitle: string,
+    wingSubtitle: string,
+    accentBadgeClass: string,
+    groups: { className: string; section: string; items: AchievementItem[] }[]
+  ) => (
+    <div className="space-y-10">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#0a2b18]/10 pb-5">
+        <div className="space-y-2">
+          <span className={`inline-block text-[11px] uppercase tracking-[0.2em] font-bold px-3.5 py-1 rounded-full border ${accentBadgeClass}`}>
+            {wingSubtitle}
+          </span>
+          <h3 className="font-serif text-3xl sm:text-4xl text-[#0a2b18]">
+            {wingTitle}
+          </h3>
+        </div>
+        <span className="text-xs font-semibold uppercase tracking-widest text-[#6c8274]">
+          {groups.reduce((acc, g) => acc + g.items.length, 0)} Honorees · {groups.length} Class Sections
+        </span>
+      </div>
+
+      {groups.length === 0 ? (
+        <div className="text-center py-12 bg-white/70 border border-dashed border-[#e2e8f0] rounded-[2rem]">
+          <p className="text-[#718096] font-light">No Best Student nominations registered in this wing yet.</p>
+        </div>
+      ) : (
+        <div className="space-y-12">
+          {groups.map((grp) => (
+            <div key={`${grp.className}-${grp.section}`} className="space-y-5">
+              <div className="flex items-center gap-3">
+                <span className="px-4 py-1.5 rounded-full bg-[#0a2b18] text-[#d4af37] text-xs font-bold uppercase tracking-widest">
+                  {grp.className} · Section {grp.section}
+                </span>
+                <div className="h-[1px] flex-1 bg-[#0a2b18]/10" />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                {grp.items.map((student, idx) => {
+                  const cardKey = student.id || `${grp.className}-${grp.section}-${student.name}-${idx}`;
+                  return (
+                    <FlipCard
+                      key={cardKey}
+                      student={student}
+                      idx={idx}
+                      isFlipped={flippedId === cardKey}
+                      onFlip={() => setFlippedId(flippedId === cardKey ? null : cardKey)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="bg-[#fcfdfc] text-[#2d3748] font-sans selection:bg-[#0a2b18] selection:text-white">
       <PageHeader
@@ -112,7 +184,7 @@ function BestStudentPage() {
         <div className="max-w-7xl mx-auto relative z-10">
           <motion.div 
             initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} 
-            className="text-center max-w-2xl mx-auto mb-20 space-y-6"
+            className="text-center max-w-2xl mx-auto mb-12 space-y-6"
           >
             <div className="flex items-center justify-center gap-4">
               <div className="w-12 h-[1px] bg-[#1b4d32]"></div>
@@ -122,29 +194,56 @@ function BestStudentPage() {
             <h2 className="font-serif text-4xl md:text-5xl text-[#0a2b18]">
               Monthly Student <span className="italic text-[#1b4d32]">Honors</span>
             </h2>
+            <p className="text-[#6c8274] font-light text-base sm:text-lg">
+              Organized by Primary and Secondary Wings across each class and section.
+            </p>
           </motion.div>
 
-          {/* Interactive Flip Cards */}
+          {/* Wing Switcher Tabs */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-16">
+            {[
+              { id: "all", label: `All Wings (${currentAwardees.length})` },
+              { id: "Primary", label: `Primary Wing (${primaryStudents.length})` },
+              { id: "Secondary", label: `Secondary Wing (${secondaryStudents.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setWingTab(tab.id as any)}
+                className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                  wingTab === tab.id
+                    ? "bg-[#0a2b18] text-[#d4af37] shadow-md"
+                    : "bg-white text-[#1b4d32] border border-[#0a2b18]/15 hover:border-[#d4af37]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Interactive Class & Section Grouped Flip Cards */}
           {loading ? (
             <div className="text-center py-16">
               <div className="w-10 h-10 border-2 border-[#e2e8f0] border-t-[#d4af37] rounded-full animate-spin mx-auto"></div>
               <p className="text-xs text-[#718096] mt-4 uppercase tracking-widest font-semibold font-sans">Loading Honorees...</p>
             </div>
-          ) : currentAwardees.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 lg:gap-16 max-w-5xl mx-auto">
-              {currentAwardees.map((student, idx) => (
-                <FlipCard 
-                  key={student.id || `${student.name}-${idx}`} 
-                  student={student} 
-                  idx={idx} 
-                  isFlipped={flippedIndex === idx}
-                  onFlip={() => setFlippedIndex(flippedIndex === idx ? null : idx)}
-                />
-              ))}
-            </div>
           ) : (
-            <div className="text-center py-16 bg-white/50 border border-dashed border-[#e2e8f0] rounded-[2.5rem]">
-              <p className="text-[#718096] font-light">No Best Student award nominations registered for this period.</p>
+            <div className="space-y-20">
+              {(wingTab === "all" || wingTab === "Primary") &&
+                renderWingSection(
+                  "Primary Wing Best Students",
+                  "Pre-KG to Std V",
+                  "bg-emerald-50 text-emerald-800 border-emerald-200",
+                  primaryGroups
+                )}
+
+              {(wingTab === "all" || wingTab === "Secondary") &&
+                renderWingSection(
+                  "Secondary Wing Best Students",
+                  "Classes VI to XII",
+                  "bg-[#0a2b18]/5 text-[#0a2b18] border-[#0a2b18]/20",
+                  secondaryGroups
+                )}
             </div>
           )}
         </div>

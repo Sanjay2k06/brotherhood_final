@@ -60,7 +60,7 @@ import { getMergedUniforms, SchoolUniformItem, saveLocalUniformOverride, getLoca
 import { getMergedHouses, SchoolHouseItem, saveLocalHouseOverride, getLocalHouseOverrides, getClassOptionsForWing, normalizeClassForWing } from "@/lib/housesData";
 import { getMergedTeachers, TeacherItem, saveLocalTeacherOverride, getLocalTeacherOverrides, TEACHER_DEPARTMENTS, normalizeDepartmentValue, getDepartmentDisplayLabel } from "@/lib/teachersData";
 import { getMergedEvents, getCombinedLatestNews, SchoolEventItem, saveLocalEventOverride, getLocalEventOverrides } from "@/lib/eventsData";
-import { getMergedAchievements, AchievementItem, AchievementType, saveLocalAchievementOverride, getLocalAchievementOverrides, getCategoryOfAchievement, insertAndReindexCategory, moveItemInCategory, buildAchievementApiPayload, buildReorderRequestItems } from "@/lib/achievementsData";
+import { getMergedAchievements, AchievementItem, AchievementType, saveLocalAchievementOverride, getLocalAchievementOverrides, getCategoryOfAchievement, insertAndReindexCategory, moveItemInCategory, buildAchievementApiPayload, buildReorderRequestItems, PRIMARY_BEST_CLASSES, SECONDARY_BEST_CLASSES, BEST_STUDENT_SECTIONS, parseBestStudentGrade, formatBestStudentGrade } from "@/lib/achievementsData";
 import { AchievementListManager, PositionOrderField } from "@/components/admin/AchievementListManager";
 
 const isValidUUID = (str: any): boolean => {
@@ -2628,7 +2628,7 @@ function AdminPage() {
 
   const startAddBestStudent = () => {
     setEditItem(null);
-    setStudentForm({ title: "Best Student of the Month", name: "", award: "", grade: "", reason: "", image: "", sort_order: 1 });
+    setStudentForm({ title: "Best Student of the Month", name: "", award: "", grade: "Std V - A", reason: "", image: "", sort_order: 1 });
     setAchievementCategory("best_student");
     setActiveDialog("student");
   };
@@ -6368,30 +6368,88 @@ function AdminPage() {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label htmlFor="s-name" className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Student Name
-                  </Label>
-                  <Input 
-                    id="s-name" 
-                    placeholder="Enter name"
-                    value={studentForm.name} 
-                    onChange={(e) => setStudentForm(prev => ({ ...prev, name: e.target.value }))} 
-                    required 
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="s-grade" className="text-xs uppercase tracking-wide text-muted-foreground">Grade / Class</Label>
-                  <Input 
-                    id="s-grade" 
-                    placeholder="e.g. Class XII" 
-                    value={studentForm.grade} 
-                    onChange={(e) => setStudentForm(prev => ({ ...prev, grade: e.target.value }))} 
-                    required 
-                  />
-                </div>
-              </div>
+              (() => {
+                const parsedGrade = parseBestStudentGrade(studentForm.grade);
+                const classList = parsedGrade.wing === "Primary" ? PRIMARY_BEST_CLASSES : SECONDARY_BEST_CLASSES;
+                const currentClass = classList.some((c) => c.toLowerCase() === parsedGrade.className.toLowerCase())
+                  ? classList.find((c) => c.toLowerCase() === parsedGrade.className.toLowerCase())!
+                  : classList[classList.length - 1];
+                return (
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <Label htmlFor="s-name" className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Student Name
+                      </Label>
+                      <Input
+                        id="s-name"
+                        placeholder="Enter student name"
+                        value={studentForm.name}
+                        onChange={(e) => setStudentForm(prev => ({ ...prev, name: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs uppercase tracking-wide text-muted-foreground">Wing</Label>
+                        <Select
+                          value={parsedGrade.wing}
+                          onValueChange={(val: "Primary" | "Secondary") => {
+                            const nextCls = val === "Primary" ? "Std V" : "Class XII";
+                            setStudentForm(prev => ({
+                              ...prev,
+                              grade: formatBestStudentGrade(nextCls, parsedGrade.section),
+                            }));
+                          }}
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Primary">Primary Wing (Pre-KG – Std V)</SelectItem>
+                            <SelectItem value="Secondary">Secondary Wing (Classes VI – XII)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs uppercase tracking-wide text-muted-foreground">Class</Label>
+                        <Select
+                          value={currentClass}
+                          onValueChange={(val) =>
+                            setStudentForm(prev => ({
+                              ...prev,
+                              grade: formatBestStudentGrade(val, parsedGrade.section),
+                            }))
+                          }
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent className="max-h-56 overflow-y-auto">
+                            {classList.map((cls) => (
+                              <SelectItem key={cls} value={cls}>{cls}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs uppercase tracking-wide text-muted-foreground">Section</Label>
+                        <Select
+                          value={parsedGrade.section}
+                          onValueChange={(val) =>
+                            setStudentForm(prev => ({
+                              ...prev,
+                              grade: formatBestStudentGrade(currentClass, val),
+                            }))
+                          }
+                        >
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {BEST_STUDENT_SECTIONS.map((sec) => (
+                              <SelectItem key={sec} value={sec}>Section {sec}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()
             )}
 
             <div className="space-y-1">

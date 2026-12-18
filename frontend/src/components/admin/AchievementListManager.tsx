@@ -42,6 +42,8 @@ import {
   AchievementItem,
   AchievementType,
   getCategoryOfAchievement,
+  inferBestStudentWing,
+  groupBestStudentsByClassAndSection,
 } from "@/lib/achievementsData";
 import { resolveGalleryImageSrc } from "@/lib/galleryData";
 
@@ -179,6 +181,7 @@ export function AchievementListManager({
 }: AchievementListManagerProps) {
   const [search, setSearch] = useState("");
   const [gradeFilter, setGradeFilter] = useState("All");
+  const [bestWingTab, setBestWingTab] = useState<"all" | "Primary" | "Secondary">("all");
   const [combinedTab, setCombinedTab] = useState<"all" | "best_student" | "sports">("all");
   const [draggedItem, setDraggedItem] = useState<{
     id: string | number;
@@ -240,6 +243,10 @@ export function AchievementListManager({
       (item.reason || item.description || "").toLowerCase().includes(q);
 
     if (!matchSearch) return false;
+
+    if (mode === "best_student" && bestWingTab !== "all") {
+      if (inferBestStudentWing(item.grade, item.stream) !== bestWingTab) return false;
+    }
 
     if (mode === "board_topper" && gradeFilter !== "All") {
       const g = (item.grade || item.stream || "").toLowerCase();
@@ -595,6 +602,35 @@ export function AchievementListManager({
           </div>
         )}
 
+        {mode === "best_student" && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            {[
+              { id: "all", label: `All Wings (${bestStudents.length})` },
+              {
+                id: "Primary",
+                label: `Primary Wing (${bestStudents.filter((i) => inferBestStudentWing(i.grade, i.stream) === "Primary").length})`,
+              },
+              {
+                id: "Secondary",
+                label: `Secondary Wing (${bestStudents.filter((i) => inferBestStudentWing(i.grade, i.stream) === "Secondary").length})`,
+              },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setBestWingTab(tab.id as any)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                  bestWingTab === tab.id
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-background text-muted-foreground border border-border hover:bg-muted"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {mode === "students_combined" && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
             {[
@@ -636,6 +672,80 @@ export function AchievementListManager({
     </div>
   );
 
+  const renderBestStudentsWingSections = () => {
+    const primaryFiltered = filteredItems.filter(
+      (item) => inferBestStudentWing(item.grade, item.stream) === "Primary"
+    );
+    const secondaryFiltered = filteredItems.filter(
+      (item) => inferBestStudentWing(item.grade, item.stream) === "Secondary"
+    );
+
+    const renderWingBlock = (
+      title: string,
+      subtitle: string,
+      badgeClass: string,
+      items: AchievementItem[]
+    ) => {
+      const groups = groupBestStudentsByClassAndSection(items);
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${badgeClass}`}>
+                {subtitle}
+              </span>
+              <h4 className="font-display text-base sm:text-lg font-bold text-primary">{title}</h4>
+            </div>
+            <span className="text-xs font-semibold text-muted-foreground">
+              {items.length} Students · {groups.length} Class Sections
+            </span>
+          </div>
+
+          {groups.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8 bg-muted/10 border border-dashed border-border rounded-2xl text-xs">
+              No Best Student records in this wing yet.
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {groups.map((grp) => (
+                <div key={`${grp.className}-${grp.section}`} className="space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold">
+                      {grp.className} · Section {grp.section}
+                    </span>
+                    <div className="h-[1px] flex-1 bg-border/60" />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {grp.items.map((item) => renderMobileOrGridCard(item))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    return (
+      <div className="space-y-8 pt-2">
+        {(bestWingTab === "all" || bestWingTab === "Primary") &&
+          renderWingBlock(
+            "Primary Wing Best Students",
+            "Pre-KG – Std V",
+            "bg-emerald-50 text-emerald-700 border-emerald-200",
+            primaryFiltered
+          )}
+        {(bestWingTab === "all" || bestWingTab === "Secondary") &&
+          renderWingBlock(
+            "Secondary Wing Best Students",
+            "Classes VI – XII",
+            "bg-primary/10 text-primary border-primary/20",
+            secondaryFiltered
+          )}
+      </div>
+    );
+  };
+
   const listBody = (
     <div className="space-y-4">
       {toolbarContent}
@@ -644,6 +754,8 @@ export function AchievementListManager({
         <div className="text-center text-muted-foreground py-12 bg-muted/10 border border-dashed border-border rounded-2xl text-sm">
           No records match your current filter. Click the Add button above to create one!
         </div>
+      ) : mode === "best_student" ? (
+        renderBestStudentsWingSections()
       ) : layout === "cards" ? (
         <div
           className={`grid grid-cols-1 ${
