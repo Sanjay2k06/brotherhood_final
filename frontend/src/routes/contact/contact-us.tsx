@@ -125,7 +125,7 @@ function ContactUsPage() {
               {[
                 { icon: MapPin, label: "Campus Address", detail: "2nd Street, Kazura Garden, Neelankarai, Chennai 600041" },
                 { icon: Phone, label: "Direct Lines & Directory", detail: "Helpdesk: 044-2440133 · 98842 04848\nPrimary Principal: 98415 27192\nSenior Principal: 98842 66448\nCoordinator: 98400 67274\nCampus Manager: 98845 50431\nDrivers: 72009 19168 / 96000 42447" },
-                { icon: Mail, label: "Email Address", detail: "info@brotherhoodschool.edu.in" },
+                { icon: Mail, label: "Email Address", detail: "brotherhood2005@gmail.com" },
                 { icon: Clock, label: "Working Hours", detail: "Mon – Fri: 8:30 AM – 3:30 PM\nSat: 9:00 AM – 12:30 PM" },
               ].map((info) => (
                 <div key={info.label} className="group flex items-start gap-4 sm:gap-5 p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] bg-[#f7faf8] border border-gray-100 hover:bg-white hover:border-[#d4af37]/40 hover:shadow-lg transition-all duration-500 cursor-default">

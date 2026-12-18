@@ -100,15 +100,6 @@ function RSPPage() {
                 alt="RSP Patrol Squad and Cadets"
                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a2b18]/85 via-transparent to-transparent"></div>
-
-              <div className="absolute bottom-6 left-6 right-6 text-white">
-                <div className="w-10 h-[2px] bg-[#d4af37] mb-3"></div>
-                <p className="font-serif text-2xl font-bold mb-1">Morning Assembly</p>
-                <p className="text-[#d4af37] uppercase tracking-widest text-xs font-semibold">
-                  RSP Cadet Parade &amp; School Safety Squad
-                </p>
-              </div>
             </div>
           </motion.div>
         </div>

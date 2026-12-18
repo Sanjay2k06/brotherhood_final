@@ -31,6 +31,7 @@ const SECURITY_HEADERS: Record<string, string> = {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://res.cloudinary.com https:",
     "connect-src 'self' http://localhost:8000 http://127.0.0.1:8000 https://*.onrender.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://res.cloudinary.com",
+    "frame-src 'self' https://www.google.com https://maps.google.com https://www.openstreetmap.org",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

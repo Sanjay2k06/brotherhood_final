@@ -72,7 +72,7 @@ export function SiteFooter() {
           <ul className="space-y-3.5 text-base font-semibold text-[#13261b]">
             <li className="flex gap-2.5"><MapPin className="h-5 w-5 text-[#b91c1c] shrink-0 mt-0.5" /> <span className="break-words">2nd Street, Kazura Garden, Neelankarai, Palavakkam, Chennai 600041</span></li>
             <li className="flex gap-2.5"><Phone className="h-5 w-5 text-[#8a610c] shrink-0 mt-0.5" /> <span className="break-words">044-2440133 · 98842 04848</span></li>
-            <li className="flex gap-2.5"><Mail className="h-5 w-5 text-[#2d0851] shrink-0 mt-0.5" /> <span className="text-[15px] sm:text-base whitespace-nowrap">info@brotherhoodschool.edu.in</span></li>
+            <li className="flex gap-2.5"><Mail className="h-5 w-5 text-[#2d0851] shrink-0 mt-0.5" /> <span className="text-[15px] sm:text-base whitespace-nowrap">brotherhood2005@gmail.com</span></li>
           </ul>
         </div>
       </div>

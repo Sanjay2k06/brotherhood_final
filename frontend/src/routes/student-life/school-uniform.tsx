@@ -63,7 +63,7 @@ function SchoolUniformPage() {
             <div className="rounded-2xl bg-primary/5 p-5 border border-gold/20 flex gap-3 text-sm text-muted-foreground">
               <Info className="h-5 w-5 text-gold shrink-0 mt-0.5" />
               <p>
-                <strong className="text-primary">Friday Dress Code:</strong> White uniform trousers/skirts with white canvas shoes and house-coloured t-shirts for physical education and sports activities.
+                <strong className="text-primary">Friday Dress Code:</strong> Grey uniform trousers with black shoes and house coloured t-shirts for physical education and sports activities.
               </p>
             </div>
           </div>

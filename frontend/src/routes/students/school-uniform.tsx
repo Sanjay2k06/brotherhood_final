@@ -155,7 +155,7 @@ function SchoolUniformPage() {
                  <div className="w-12 h-[1px] bg-[#d4af37]/40 mb-8"></div>
                  
                  <p className="text-white/80 font-light leading-[1.8] text-xl">
-                   White uniform trousers/skirts with white canvas shoes and house-coloured t-shirts for physical education and sports activities.
+                   Grey uniform trousers with black shoes and house coloured t-shirts for physical education and sports activities.
                  </p>
                </div>
             </div>
