@@ -23,6 +23,7 @@ import { reportAppError } from "../lib/app-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageSplashOverlay } from "@/components/PageSplashOverlay";
+import { AdmissionPamphletModal } from "@/components/AdmissionPamphletModal";
 import { Toaster } from "@/components/ui/sonner";
 import { checkStartedOnHomeRefresh, clearHomeRefreshFlag } from "@/lib/routeSplashMeta";
 import logoImg from "../images/brotherhoodtitle.jpg";
@@ -176,7 +177,7 @@ function RootComponent() {
   }, []);
 
   const isAdmin = location.pathname.startsWith("/admin");
-  const [splashVisible, setSplashVisible] = useState(false);
+  const [splashVisible, setSplashVisible] = useState(() => !isAdmin);
 
   useEffect(() => {
     // Evaluate initial entry route once; clear home-refresh flag upon navigating away from "/"
@@ -209,14 +210,20 @@ function RootComponent() {
           />
         )}
         {!isAdmin && !splashVisible && <SiteHeader />}
+        {!isAdmin && (
+          <AdmissionPamphletModal
+            pathname={location.pathname}
+            splashVisible={splashVisible}
+          />
+        )}
         <main key={location.pathname} className="min-h-screen">
           <Outlet />
         </main>
         {!isAdmin && <SiteFooter />}
         <Toaster position="top-right" richColors closeButton />
 
-        {/* Global Floating Action Buttons - Hidden on admin console */}
-        {!isAdmin && (
+        {/* Global Floating Action Buttons - Hidden on admin console and during splash */}
+        {!isAdmin && !splashVisible && (
           <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col gap-3 sm:gap-4 items-end pointer-events-auto">
             {/* Floating Enquiry Button */}
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>

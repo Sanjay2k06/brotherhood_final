@@ -62,6 +62,12 @@ import { getMergedTeachers, TeacherItem, saveLocalTeacherOverride, getLocalTeach
 import { getMergedEvents, getCombinedLatestNews, SchoolEventItem, saveLocalEventOverride, getLocalEventOverrides } from "@/lib/eventsData";
 import { getMergedAchievements, AchievementItem, AchievementType, saveLocalAchievementOverride, getLocalAchievementOverrides, getCategoryOfAchievement, insertAndReindexCategory, moveItemInCategory, buildAchievementApiPayload, buildReorderRequestItems, PRIMARY_BEST_CLASSES, SECONDARY_BEST_CLASSES, BEST_STUDENT_SECTIONS, parseBestStudentGrade, formatBestStudentGrade } from "@/lib/achievementsData";
 import { AchievementListManager, PositionOrderField } from "@/components/admin/AchievementListManager";
+import {
+  ADMISSION_PAMPHLET_PAGE_SLUG,
+  AdmissionPamphletConfig,
+  extractPamphletConfigFromPages,
+  saveLocalPamphletOverride,
+} from "@/lib/pamphletData";
 
 const isValidUUID = (str: any): boolean => {
   if (!str || typeof str !== "string") return false;
@@ -132,6 +138,10 @@ function AdminPage() {
 
   // Pages CMS Data States
   const [cmsPages, setCmsPages] = useState<any[]>([]);
+  const [pamphletConfig, setPamphletConfig] = useState<AdmissionPamphletConfig>(() => extractPamphletConfigFromPages());
+  const [pamphletDraftImage, setPamphletDraftImage] = useState("");
+  const [pamphletDraftTitle, setPamphletDraftTitle] = useState("Admissions Open");
+  const [pamphletSaving, setPamphletSaving] = useState(false);
   const [activePageData, setActivePageData] = useState<any>(null);
   const [pageEditorForm, setPageEditorForm] = useState({
     title: "",
@@ -742,6 +752,7 @@ function AdminPage() {
       if (pagesRes.ok) {
         const d = await pagesRes.json();
         setCmsPages(d);
+        setPamphletConfig(extractPamphletConfigFromPages(d));
         const cfg = extractGalleryConfigFromPages(d);
         if (Object.keys(cfg.customFolderMeta).length > 0) {
           setCustomFolderMeta((prev) => {
@@ -1756,6 +1767,108 @@ function AdminPage() {
     } catch (err) {
       console.warn("Gallery folder config backend sync failed:", err);
     }
+  };
+
+  const syncPamphletToBackend = async (nextCfg: AdmissionPamphletConfig) => {
+    setPamphletSaving(true);
+    setPamphletConfig(nextCfg);
+    saveLocalPamphletOverride(nextCfg);
+    try {
+      if (!token) return;
+      const existingPage = cmsPages.find((p) => p?.slug === ADMISSION_PAMPHLET_PAGE_SLUG);
+      const payload = {
+        title: "Admission Pamphlet Config",
+        slug: ADMISSION_PAMPHLET_PAGE_SLUG,
+        status: "Published",
+        content_blocks: nextCfg,
+      };
+      const url = existingPage?.id
+        ? `${API_BASE}/pages/${existingPage.id}/`
+        : `${API_BASE}/pages/`;
+      const method = existingPage?.id ? "PUT" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const savedPage = await res.json().catch(() => null);
+        if (savedPage) {
+          setCmsPages((prev) => [
+            ...prev.filter((p) => p?.slug !== ADMISSION_PAMPHLET_PAGE_SLUG),
+            savedPage,
+          ]);
+        }
+      }
+    } catch (err) {
+      console.warn("Admission pamphlet sync failed:", err);
+    } finally {
+      setPamphletSaving(false);
+    }
+  };
+
+  const handlePamphletFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      if (token) {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch(`${API_BASE}/upload/`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` },
+          body: formData,
+        });
+        if (res.ok) {
+          const d = await res.json();
+          setPamphletDraftImage(d.url);
+          toast.success("Pamphlet image uploaded! Click 'Post New Pamphlet' to publish.");
+          return;
+        }
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === "string") {
+          setPamphletDraftImage(reader.result);
+          toast.success("Pamphlet image ready! Click 'Post New Pamphlet' to publish.");
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      toast.error("Failed to upload pamphlet image.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handlePublishPamphlet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pamphletDraftImage) {
+      toast.error("Please upload a pamphlet image first.");
+      return;
+    }
+    await syncPamphletToBackend({
+      enabled: true,
+      image: pamphletDraftImage,
+      title: pamphletDraftTitle.trim() || "Admissions Open",
+      updatedAt: new Date().toISOString(),
+    });
+    setPamphletDraftImage("");
+    toast.success("New Admission Pamphlet published to Home page!");
+  };
+
+  const handleDeletePamphlet = async () => {
+    await syncPamphletToBackend({
+      enabled: false,
+      image: "",
+      title: "",
+      updatedAt: new Date().toISOString(),
+    });
+    toast.success("Current Admission Pamphlet deleted from Home page.");
   };
 
   const handleGallerySubmit = async (e: React.FormEvent) => {
@@ -2949,6 +3062,7 @@ function AdminPage() {
             <TabsTrigger value="houses" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Flag className="h-4.5 w-4.5" /> School Houses Page</TabsTrigger>
             <TabsTrigger value="leaders" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><UserCheck className="h-4.5 w-4.5" /> Student Leaders Page</TabsTrigger>
             <TabsTrigger value="gallery" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><ImageIcon className="h-4.5 w-4.5" /> Photo Gallery Page</TabsTrigger>
+            <TabsTrigger value="pamphlet" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Sparkles className="h-4.5 w-4.5 text-gold" /> Admission Pamphlet</TabsTrigger>
             <TabsTrigger value="submissions" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><MessageSquare className="h-4.5 w-4.5" /> Contact &amp; Admissions Inbox</TabsTrigger>
             <TabsTrigger value="live-editor" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Sparkles className="h-4.5 w-4.5 text-gold" /> Website Pages Editor</TabsTrigger>
             <TabsTrigger value="admin-access" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><ShieldCheck className="h-4.5 w-4.5 text-emerald-600" /> Admin Access</TabsTrigger>
@@ -4324,6 +4438,110 @@ function AdminPage() {
                 </div>
               );
             })()}
+          </TabsContent>
+
+          {/* TAB 6B: ADMISSION PAMPHLET POPUP MANAGER */}
+          <TabsContent value="pamphlet" className="animate-fade-in">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Current Active Pamphlet */}
+              <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-5">
+                <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+                  <div>
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider mb-2">
+                      {pamphletConfig.enabled && pamphletConfig.image ? "Active on Home Page (7s Popup)" : "Deleted / Hidden"}
+                    </div>
+                    <h3 className="font-display text-xl font-bold text-primary">Current Admission Pamphlet</h3>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Appears over the Home page right after the splash screen for 7 seconds (with manual close button).
+                    </p>
+                  </div>
+                  {pamphletConfig.enabled && pamphletConfig.image && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={pamphletSaving}
+                      onClick={handleDeletePamphlet}
+                      className="rounded-full gap-1.5 shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete Pamphlet
+                    </Button>
+                  )}
+                </div>
+
+                {pamphletConfig.enabled && pamphletConfig.image ? (
+                  <div className="flex flex-col items-center justify-center bg-muted/20 border border-border rounded-2xl p-4">
+                    <img
+                      src={resolveGalleryImageSrc(pamphletConfig.image)}
+                      alt={pamphletConfig.title || "Current Admission Pamphlet"}
+                      className="max-h-[460px] w-auto max-w-full object-contain rounded-xl shadow-md"
+                    />
+                    {pamphletConfig.title && (
+                      <p className="text-xs font-semibold text-primary mt-3">{pamphletConfig.title}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-16 bg-muted/10 border border-dashed border-border rounded-2xl text-sm text-muted-foreground">
+                    No admission pamphlet is currently active. Upload a new pamphlet on the right to display it on the Home page.
+                  </div>
+                )}
+              </Card>
+
+              {/* Post New Pamphlet (Any Size) */}
+              <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-5">
+                <div className="border-b border-border pb-4">
+                  <h3 className="font-display text-xl font-bold text-primary">Post New Admission Pamphlet</h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Upload a pamphlet image of any size or aspect ratio (portrait, square, or landscape). It replaces the current popup immediately.
+                  </p>
+                </div>
+
+                <form onSubmit={handlePublishPamphlet} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pamphlet-title" className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Pamphlet Title (Optional)
+                    </Label>
+                    <Input
+                      id="pamphlet-title"
+                      placeholder="e.g. Admissions Open 2027-2028"
+                      value={pamphletDraftTitle}
+                      onChange={(e) => setPamphletDraftTitle(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pamphlet-file" className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Upload Pamphlet Image (Any Size) *
+                    </Label>
+                    <Input
+                      id="pamphlet-file"
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePamphletFileUpload}
+                    />
+                  </div>
+
+                  {pamphletDraftImage && (
+                    <div className="flex flex-col items-center bg-muted/20 border border-gold/40 rounded-2xl p-4">
+                      <span className="text-[10px] uppercase tracking-widest text-gold font-bold mb-2">New Pamphlet Preview</span>
+                      <img
+                        src={resolveGalleryImageSrc(pamphletDraftImage)}
+                        alt="New pamphlet preview"
+                        className="max-h-[320px] w-auto max-w-full object-contain rounded-xl shadow"
+                      />
+                    </div>
+                  )}
+
+                  <Button
+                    type="submit"
+                    disabled={pamphletSaving || uploadingImage || !pamphletDraftImage}
+                    className="w-full rounded-full bg-gradient-gold text-navy-deep font-bold shadow-gold"
+                  >
+                    {uploadingImage ? "Uploading Image..." : pamphletSaving ? "Publishing..." : "Post New Pamphlet"}
+                  </Button>
+                </form>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* TAB 7: USER SUBMISSIONS VIEWER */}

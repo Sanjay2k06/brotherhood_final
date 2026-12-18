@@ -9,7 +9,7 @@ interface PageSplashOverlayProps {
 }
 
 export function PageSplashOverlay({ pathname, onVisibilityChange }: PageSplashOverlayProps) {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() => !pathname.startsWith("/admin"));
   const [meta, setMeta] = useState(() => getRouteSplashMeta(pathname));
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function PageSplashOverlay({ pathname, onVisibilityChange }: PageSplashOv
       {visible && (
         <motion.div
           key={pathname}
-          initial={{ opacity: 0 }}
+          initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, y: -16 }}
           transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
