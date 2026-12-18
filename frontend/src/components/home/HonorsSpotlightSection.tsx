@@ -45,11 +45,15 @@ export function HonorsSpotlightSection() {
     { id: "sports", label: "Sports Honors", icon: Trophy },
   ];
 
+  const class12BestStudents = merged.bestStudents.filter((item) =>
+    /\b(xii|12th|class\s*12)\b/i.test(`${item.grade || ""} ${item.stream || ""}`)
+  );
+
   const activeItems: AchievementItem[] =
     activeCategory === "board_topper"
       ? merged.boardToppers.slice(0, 3)
       : activeCategory === "best_student"
-        ? merged.bestStudents.slice(0, 3)
+        ? (class12BestStudents.length > 0 ? class12BestStudents : merged.bestStudents).slice(0, 3)
         : merged.sports.slice(0, 3);
 
   const destinationRoute =
