@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { ShieldAlert, Compass, Users, Heart } from "lucide-react";
-import aboutImage3 from "../../images/aboutimage3.jpg";
+import rspPatrolImg from "../../images/rsp-patrol.jpg";
 
 export const Route = createFileRoute("/student-life/rsp")({
   head: () => ({
@@ -61,8 +61,8 @@ function RspPage() {
           </div>
           <div className="md:col-span-5 relative group img-hover-effect rounded-3xl overflow-hidden shadow-elegant border border-border">
             <img
-              src={aboutImage3}
-              alt="Road Safety Patrol Cadet Parade Ground"
+              src={rspPatrolImg}
+              alt="Road Safety Patrol Traffic Awareness Program"
               className="w-full h-[250px] object-cover transition-transform duration-700 hover:scale-105"
             />
           </div>
