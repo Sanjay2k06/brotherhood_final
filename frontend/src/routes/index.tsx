@@ -101,16 +101,18 @@ function Hero() {
           </motion.div>
 
           {/* Majestic Typography */}
-          <motion.h1 variants={fadeUp} className="font-serif italic text-4xl sm:text-5xl md:text-6xl lg:text-[5rem] xl:text-[5.5rem] text-white leading-[1.06] sm:leading-[1.02] font-light tracking-tight text-balance drop-shadow-2xl break-words">
-            Building Future <br className="hidden md:block" />
-            <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#d4af37] to-[#f9e596] font-light drop-shadow-[0_0_15px_rgba(212,175,55,0.3)]">Leaders Through Excellence</span> <br className="hidden md:block" />
-            in Education
+          <motion.h1 variants={fadeUp} className="font-serif italic text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] xl:text-[5rem] text-white leading-[1.08] sm:leading-[1.04] font-light tracking-tight text-balance drop-shadow-2xl break-words">
+            <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#d4af37] to-[#f9e596] font-light drop-shadow-[0_0_15px_rgba(212,175,55,0.3)]">
+              Brotherhood Matriculation
+            </span>{" "}
+            <br className="hidden md:block" />
+            Higher Secondary School
           </motion.h1>
 
           {/* Refined Subtitle */}
           <motion.div variants={fadeUp} className="border-l-2 border-[#d4af37]/50 pl-4 sm:pl-6 py-1">
-            <p className="text-[#e2e8f0] text-base sm:text-lg md:text-xl max-w-3xl font-light leading-relaxed text-balance opacity-95">
-              Brotherhood Matriculation Higher Secondary School has been shaping young minds since 1991 by providing quality education, strong moral values, innovative teaching methods, and a nurturing environment where every child can achieve academic excellence and holistic development.
+            <p className="italic text-[#e2e8f0] text-base sm:text-lg md:text-xl max-w-2xl font-light leading-relaxed text-balance opacity-95">
+              Shaping young minds since 1991 through quality education, strong moral values, and holistic development.
             </p>
           </motion.div>
 
