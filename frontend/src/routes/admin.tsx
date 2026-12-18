@@ -1892,8 +1892,10 @@ function AdminPage() {
       return;
     }
 
-    const normalizedCategory = normalizeFolderPath(galleryForm.category || selectedGalleryFolder || "Christmas Celebration");
-    const submitPayload = { ...galleryForm, category: normalizedCategory };
+    const normalizedCategory = normalizeFolderPath(galleryForm.category || selectedGalleryFolder || "Academic Year 2025-26 / Pongal Celebration");
+    const autoTitle = (galleryForm.title || "").trim() || `${getFolderLeafName(normalizedCategory)} Photo`;
+    const autoDesc = (galleryForm.description || "").trim() || `Brotherhood School — ${normalizedCategory}`;
+    const submitPayload = { ...galleryForm, title: autoTitle, description: autoDesc, category: normalizedCategory };
 
     try {
       const res = await fetch(url, {
@@ -4010,18 +4012,11 @@ function AdminPage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <Button
-                          onClick={() => openCreateFolderDialog("parent_with_subfolders")}
-                          variant="outline"
-                          className="rounded-full border-primary/30 text-primary font-bold hover:bg-primary/10 gap-1.5 text-xs"
-                        >
-                          <FolderOpen className="h-4 w-4 text-gold" /> Create Academic Year + Subfolders
-                        </Button>
-                        <Button
                           onClick={() => openCreateFolderDialog("standalone")}
                           variant="outline"
-                          className="rounded-full border-gold text-gold font-bold hover:bg-gold/10 gap-1.5 text-xs"
+                          className="rounded-full border-gold text-primary font-bold hover:bg-gold/10 gap-1.5 text-xs"
                         >
-                          <FolderPlus className="h-4 w-4" /> Create Academic Year / Folder
+                          <FolderPlus className="h-4 w-4 text-gold" /> New Academic Year
                         </Button>
                         <Button
                           onClick={() => {
@@ -4041,23 +4036,15 @@ function AdminPage() {
                       </div>
                     </CardHeader>
 
-                    <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative max-w-sm w-full">
+                    <div className="mb-6">
+                      <div className="relative max-w-md w-full">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
-                          placeholder="Search event folders & albums..."
+                          placeholder="Search academic years & event folders..."
                           value={galleryFolderSearch}
                           onChange={(e) => setGalleryFolderSearch(e.target.value)}
                           className="pl-9 rounded-full bg-background"
                         />
-                      </div>
-                      <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold/15 text-primary font-semibold">
-                          Event Folder = Contains Subfolders (e.g. Annual Day 2025, 2026)
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
-                          Direct Folder = Add Photos Directly
-                        </span>
                       </div>
                     </div>
 
@@ -4155,7 +4142,7 @@ function AdminPage() {
                                   </div>
 
                                   {/* Card Action Footer */}
-                                  <div className="flex items-center justify-between pt-3 border-t border-border gap-2">
+                                  <div className="flex flex-wrap items-center justify-between pt-3 border-t border-border gap-2">
                                     <Button
                                       variant="ghost"
                                       size="sm"
@@ -4164,26 +4151,26 @@ function AdminPage() {
                                     >
                                       <span>
                                         {subfolders.length > 0
-                                          ? `Open (${subfolders.length} Folders)`
-                                          : `View ${folder.photos.length} Photos`}
+                                          ? `Open (${subfolders.length})`
+                                          : `Open (${folder.photos.length})`}
                                       </span>
                                       <ChevronRight className="w-3.5 h-3.5" />
                                     </Button>
 
-                                    <div className="flex items-center gap-1">
+                                    <div className="flex flex-wrap items-center gap-1">
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        className="h-7 text-[11px] rounded-full border-gold/40 text-primary hover:bg-gold/10 gap-1 px-2.5"
-                                        title={`Create subfolder inside ${folder.name}`}
+                                        className="h-7 text-[11px] rounded-full border-gold/40 text-primary hover:bg-gold/10 gap-1 px-2"
+                                        title={`Add event folder inside ${folder.name}`}
                                         onClick={() => openCreateFolderDialog("subfolder", folder.path)}
                                       >
-                                        <FolderPlus className="h-3 w-3 text-gold" /> Subfolder
+                                        <FolderPlus className="h-3 w-3 text-gold" /> Folder
                                       </Button>
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        className="h-7 text-[11px] rounded-full border-primary/30 text-primary hover:bg-primary/10 gap-1 px-2.5"
+                                        className="h-7 text-[11px] rounded-full border-primary/30 text-primary hover:bg-primary/10 gap-1 px-2"
                                         onClick={() => {
                                           setEditItem(null);
                                           setGalleryForm({
@@ -6875,20 +6862,20 @@ function AdminPage() {
 
       {/* 5. Gallery Photo Upload Dialog */}
       <Dialog open={activeDialog === "gallery"} onOpenChange={(open) => { if (!open) setEditItem(null); setActiveDialog(open ? "gallery" : null); }}>
-        <DialogContent className="max-w-md rounded-3xl bg-card border border-gold/30">
+        <DialogContent className="w-[95vw] max-w-lg rounded-3xl bg-card border border-gold/30 p-5 sm:p-6">
           <DialogHeader>
             <DialogTitle className="font-display text-xl text-primary font-bold">
               {editItem ? "Edit Gallery Photo" : "Upload Photo to Celebration Folder"}
             </DialogTitle>
             <DialogDescription>
-              Select the event folder and upload high-resolution celebration photographs.
+              Select the Academic Year or event folder and upload a photograph.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleGallerySubmit} className="space-y-4 pt-3">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label className="text-xs uppercase tracking-wide text-muted-foreground">Select Folder / Subfolder</Label>
               <Select value={galleryForm.category} onValueChange={(val) => setGalleryForm(prev => ({ ...prev, category: val }))}>
-                <SelectTrigger className="bg-background"><SelectValue placeholder="Choose a folder or subfolder" /></SelectTrigger>
+                <SelectTrigger className="w-full bg-background"><SelectValue placeholder="Choose a folder or subfolder" /></SelectTrigger>
                 <SelectContent className="max-h-60 overflow-y-auto">
                   {getMergedGalleryFolders(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds).map((folder) => (
                     <SelectItem key={folder.id} value={folder.path}>
@@ -6898,23 +6885,15 @@ function AdminPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="g-title" className="text-xs uppercase tracking-wide text-muted-foreground">Photo Title</Label>
-              <Input id="g-title" placeholder="e.g. Choir Ensemble Recital" value={galleryForm.title} onChange={(e) => setGalleryForm(prev => ({ ...prev, title: e.target.value }))} required />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="g-desc" className="text-xs uppercase tracking-wide text-muted-foreground">Description / Caption</Label>
-              <Textarea id="g-desc" placeholder="Describe the moment or student performance..." value={galleryForm.description} onChange={(e) => setGalleryForm(prev => ({ ...prev, description: e.target.value }))} required />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Image File</Label>
-              <div className="flex gap-3">
-                <Input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, "gallery")} required={!editItem && !galleryForm.image} />
-                {galleryForm.image && <div className="h-10 w-10 shrink-0 border rounded-lg bg-cover bg-center" style={{ backgroundImage: `url(${resolveGalleryImageSrc(galleryForm.image)})` }} />}
+            <div className="space-y-1.5">
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">Image File *</Label>
+              <div className="flex items-center gap-3">
+                <Input type="file" accept="image/*" className="w-full" onChange={(e) => handleImageUpload(e, "gallery")} required={!editItem && !galleryForm.image} />
+                {galleryForm.image && <div className="h-12 w-12 shrink-0 border rounded-lg bg-cover bg-center" style={{ backgroundImage: `url(${resolveGalleryImageSrc(galleryForm.image)})` }} />}
               </div>
             </div>
             <DialogFooter className="pt-4">
-              <Button type="submit" className="rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">
+              <Button type="submit" className="w-full sm:w-auto rounded-full bg-gradient-gold text-navy-deep font-bold px-8 shadow-gold">
                 {editItem ? "Save Photo Changes" : "Upload to Folder"}
               </Button>
             </DialogFooter>
@@ -6946,16 +6925,16 @@ function AdminPage() {
                       val === "subfolder"
                         ? prev.parentPath ||
                           getMergedGalleryFolders(galleryImages, deletedFolderIds, customFolderMeta, deletedPhotoIds)[0]?.path ||
-                          "Annual Day"
+                          "Academic Year 2025-26"
                         : prev.parentPath,
                     subfoldersText:
                       val === "parent_with_subfolders" && !prev.subfoldersText
-                        ? "2025, 2026"
+                        ? "Pongal Celebration, Teachers Day"
                         : prev.subfoldersText,
                   }))
                 }
               >
-                <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full bg-background"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="standalone">New Academic Year (or Standalone Folder)</SelectItem>
                   <SelectItem value="parent_with_subfolders">New Academic Year + Event Subfolders (e.g. Academic Year 2027-28)</SelectItem>
