@@ -112,66 +112,6 @@ function BestStudentPage() {
           </div>
         </div>
       </section>
-
-      {/* Annual Best Student Award (Don Bosco Trophy) - Redesigned as a luxurious horizontal split */}
-      <section className="py-24 md:py-32 bg-[#05140b] relative overflow-hidden">
-        {/* Cinematic ambient lighting */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,#1b4d32_0%,transparent_50%)] opacity-20 pointer-events-none"></div>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,#d4af37_0%,transparent_50%)] opacity-10 pointer-events-none"></div>
-        
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-           <div className="flex flex-col lg:flex-row gap-16 lg:gap-24 items-center">
-             
-             {/* Content Side */}
-             <motion.div 
-               initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 1 }} 
-               className="w-full lg:w-[60%] space-y-10"
-             >
-                <div className="flex items-center gap-4">
-                  <div className="w-8 h-[1px] bg-[#d4af37]/60"></div>
-                  <span className="text-[#d4af37] uppercase tracking-[0.15em] text-xs font-semibold">The Highest Honor</span>
-                </div>
-                
-                <h3 className="font-serif text-4xl md:text-5xl lg:text-6xl text-white leading-tight">
-                  Annual Best <br className="hidden lg:block"/> Student <span className="italic text-[#d4af37]">Award</span>
-                </h3>
-                
-                <div className="space-y-6 text-white/70 font-light text-lg leading-[1.8] max-w-2xl">
-                  <p>
-                    The Don Bosco Trophy for the Overall Best Student is awarded at the end of the academic year during the Annual Valedictory function.
-                  </p>
-                  <p>
-                    The selection is meticulously made by a panel of teachers and is based on a student's consistent academic excellence, active participation in clubs, sportsmanship, and overall adherence to the school motto: <span className="text-[#d4af37] italic font-medium block mt-3">"Character Formation Through Quality Education"</span>
-                  </p>
-                </div>
-             </motion.div>
-
-             {/* Emblem Side */}
-             <motion.div 
-               initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 }} 
-               className="w-full lg:w-[40%] flex justify-center lg:justify-end"
-             >
-               <div className="relative w-full max-w-[400px] aspect-[4/5] rounded-[3rem] border border-[#d4af37]/30 bg-[#0a2b18]/40 backdrop-blur-md flex flex-col items-center justify-center p-12 shadow-[0_0_60px_rgba(212,175,55,0.15)] group overflow-hidden">
-                 
-                 <div className="absolute -top-24 -right-24 text-[200px] text-[#d4af37] opacity-[0.03] font-serif rotate-12 pointer-events-none select-none">
-                   DB
-                 </div>
-
-                 {/* Elegant Trophy Graphic */}
-                 <div className="relative mb-10 group-hover:scale-110 transition-transform duration-700">
-                    <div className="absolute inset-0 bg-[#d4af37] blur-[40px] opacity-20 rounded-full"></div>
-                    <Award className="h-32 w-32 text-[#d4af37] relative z-10" strokeWidth={0.5} />
-                 </div>
-                 
-                 <h4 className="font-serif text-4xl text-white text-center leading-none mb-4">Don Bosco</h4>
-                 <div className="w-12 h-[1px] bg-[#d4af37]/50 mb-4"></div>
-                 <p className="text-[#d4af37] uppercase tracking-[0.25em] text-[11px] font-semibold text-center">Trophy of Excellence</p>
-               </div>
-             </motion.div>
-
-           </div>
-        </div>
-      </section>
     </div>
   );
 }
