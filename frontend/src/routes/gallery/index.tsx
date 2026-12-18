@@ -32,6 +32,7 @@ import fruitsDay3 from "../../images/gallery photos/fruitsdayy.jpeg";
 import yellowDay from "../../images/gallery photos/yellow day.jpeg";
 import worldFoodDay from "../../images/gallery photos/world foodday.jpeg";
 import { API_BASE } from "@/config";
+import GlassFolder, { FolderFile } from "@/components/ui/glass-folder-cards";
 import {
   buildGalleryTree,
   extractGalleryConfigFromPages,
@@ -63,6 +64,7 @@ function GalleryIndexPage() {
   const gallerySectionRef = useRef<HTMLElement | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [folderWidth, setFolderWidth] = useState(320);
   const [apiPhotos, setApiPhotos] = useState<any[]>([]);
   const [deletedFolderIds, setDeletedFolderIds] = useState<string[]>(() => {
     try {
@@ -88,6 +90,13 @@ function GalleryIndexPage() {
 
   useEffect(() => {
     setMounted(true);
+    const updateWidth = () => {
+      if (window.innerWidth < 390) setFolderWidth(276);
+      else if (window.innerWidth < 640) setFolderWidth(308);
+      else setFolderWidth(330);
+    };
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
     Promise.all([
       fetch(`${API_BASE}/gallery-images/`).then((res) => (res.ok ? res.json() : [])).catch(() => []),
       fetch(`${API_BASE}/pages/`).then((res) => (res.ok ? res.json() : [])).catch(() => []),
@@ -106,6 +115,7 @@ function GalleryIndexPage() {
         setDeletedPhotoIds((prev) => Array.from(new Set([...cfg.deletedPhotoIds, ...prev])));
       }
     });
+    return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
   // Build hierarchical + standalone folders tree
@@ -347,77 +357,76 @@ function GalleryIndexPage() {
                 </p>
               </div>
 
-              {/* Folders Directory: Card View with Cover Image */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-6xl mx-auto">
+              {/* Folders Directory: Interactive GlassFolder Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-end justify-items-center gap-x-10 gap-y-12 max-w-6xl mx-auto pt-4">
                 {rootFolders.map((folder, idx) => {
-                  const subCount = (folder.subfolders || []).length;
+                  const subs = folder.subfolders || [];
+                  const subCount = subs.length;
                   const totalPhotos = folder.totalPhotosCount ?? folder.photos.length;
+                  const folderFiles: FolderFile[] =
+                    subCount > 0
+                      ? subs.map((sub, sIdx) => ({
+                          name: sub.name,
+                          meta: `${sub.photos.length} ${sub.photos.length === 1 ? "photo" : "photos"}`,
+                          image: sub.photos.length > 0 ? getFolderCoverSrc(sub) : undefined,
+                          art: sub.photos.length === 0 ? (sIdx % 2 === 0 ? "dusk" : "verdant") : undefined,
+                        }))
+                      : folder.photos.slice(0, 4).map((p) => ({
+                          name: p.title,
+                          meta: p.date || "Photo",
+                          image: resolveGalleryImageSrc(p.src),
+                        }));
+
                   return (
-                  <motion.div
-                    key={folder.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, delay: idx * 0.05 }}
-                    onClick={() => selectFolder(folder.id)}
-                    className="rounded-2xl sm:rounded-3xl border border-[#e2e8f0] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#d4af37]/60 hover:-translate-y-1.5 transition-all duration-400 group cursor-pointer flex flex-col"
-                  >
-                    {/* Cover Image Frame */}
-                    <div className="relative aspect-[16/10] overflow-hidden bg-[#06180d]">
-                      <img
-                        src={getFolderCoverSrc(folder)}
-                        alt={folder.name}
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.src = christmasProg1;
+                    <div key={folder.id} className="flex flex-col items-center gap-4 w-full max-w-[350px]">
+                      <GlassFolder
+                        label={folder.name}
+                        meta={
+                          subCount > 0
+                            ? `${subCount} ${subCount === 1 ? "folder" : "folders"} · ${totalPhotos} ${totalPhotos === 1 ? "photo" : "photos"}`
+                            : `${totalPhotos} ${totalPhotos === 1 ? "photo" : "photos"}`
+                        }
+                        tone={idx % 2 === 0 ? "light" : "dark"}
+                        art={idx % 2 === 0 ? "verdant" : "aurora"}
+                        seed={idx + 3}
+                        image={totalPhotos > 0 ? getFolderCoverSrc(folder) : undefined}
+                        files={
+                          folderFiles.length > 0
+                            ? folderFiles
+                            : [{ name: "Ready for Albums", meta: folder.date || "Academic Year", art: "glacier" }]
+                        }
+                        action="more"
+                        width={folderWidth}
+                        appearDelay={idx * 120}
+                        menu={[
+                          {
+                            label: `Open ${folder.name}`,
+                            onSelect: () => selectFolder(folder.id),
+                          },
+                        ]}
+                        onFileSelect={(_, fileIdx) => {
+                          if (subCount > 0 && subs[fileIdx]) {
+                            selectFolder(subs[fileIdx].id);
+                          } else {
+                            selectFolder(folder.id);
+                          }
                         }}
-                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                       />
 
-                      {/* Gradient overlay on image */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/80 via-transparent to-transparent pointer-events-none" />
-
-                      {/* Count Badge on top of image */}
-                      <div className="absolute top-3.5 left-3.5 z-10 flex flex-wrap gap-1.5">
-                        {subCount > 0 && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#d4af37] text-[#05140b] shadow-sm">
-                            <FolderOpen className="w-3.5 h-3.5" />
-                            <span>{subCount} {subCount === 1 ? "Subfolder" : "Subfolders"}</span>
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#0a2b18]/85 text-[#d4af37] border border-[#d4af37]/40 backdrop-blur-md shadow-sm">
-                          <Folder className="w-3.5 h-3.5 text-[#d4af37]" />
-                          <span>{totalPhotos} {totalPhotos === 1 ? "Photo" : "Photos"}</span>
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Content */}
-                    <div className="p-5 sm:p-6 flex flex-col flex-1 justify-between gap-4">
-                      <div>
-                        <h3 className="font-serif text-lg sm:text-xl font-bold text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors leading-snug">
-                          {folder.name}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#718096] font-light line-clamp-2 mt-1.5 leading-relaxed">
+                      <div className="text-center space-y-2">
+                        <p className="text-xs text-[#6c8274] line-clamp-2 max-w-[300px] leading-relaxed">
                           {folder.description}
                         </p>
-                      </div>
-
-                      {/* Card Footer with Open Button */}
-                      <div className="flex items-center justify-between pt-3 border-t border-[#e2e8f0]/80">
-                        <span className="text-xs font-semibold text-[#6c8274]">
-                          {subCount > 0
-                            ? `${subCount} ${subCount === 1 ? "Album" : "Albums"} • ${totalPhotos} ${totalPhotos === 1 ? "Photo" : "Photos"}`
-                            : `${totalPhotos} ${totalPhotos === 1 ? "Photo" : "Photos"}`}
-                        </span>
-
-                        <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider group-hover:bg-[#d4af37] group-hover:text-[#0a2b18] transition-colors shadow-xs">
-                          <span>Open</span>
-                          <ChevronRight className="w-3.5 h-3.5 stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => selectFolder(folder.id)}
+                          className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#d4af37] hover:text-[#0a2b18] transition-colors shadow-sm cursor-pointer"
+                        >
+                          <span>Open {folder.name}</span>
+                          <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                        </button>
                       </div>
                     </div>
-                  </motion.div>
                   );
                 })}
               </div>
@@ -444,54 +453,54 @@ function GalleryIndexPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                    {activeSubfolders.map((sub, sIdx) => (
-                      <motion.div
-                        key={sub.id}
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, delay: sIdx * 0.05 }}
-                        onClick={() => selectFolder(sub.id)}
-                        className="rounded-2xl sm:rounded-3xl border border-[#e2e8f0] bg-white overflow-hidden shadow-sm hover:shadow-xl hover:border-[#d4af37]/60 hover:-translate-y-1 transition-all duration-300 group cursor-pointer flex flex-col"
-                      >
-                        <div className="relative aspect-[16/10] overflow-hidden bg-[#06180d]">
-                          <img
-                            src={getFolderCoverSrc(sub)}
-                            alt={sub.name}
-                            loading="lazy"
-                            decoding="async"
-                            onError={(e) => {
-                              e.currentTarget.src = christmasProg1;
-                            }}
-                            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-end justify-items-center gap-x-10 gap-y-12 pt-4">
+                    {activeSubfolders.map((sub, sIdx) => {
+                      const subFiles: FolderFile[] = sub.photos.slice(0, 4).map((p) => ({
+                        name: p.title,
+                        meta: p.date || sub.date || "Photo",
+                        image: resolveGalleryImageSrc(p.src),
+                      }));
+                      return (
+                        <div key={sub.id} className="flex flex-col items-center gap-4 w-full max-w-[350px]">
+                          <GlassFolder
+                            label={sub.name}
+                            meta={`${sub.photos.length} ${sub.photos.length === 1 ? "photo" : "photos"}`}
+                            tone={sIdx % 2 === 0 ? "light" : "dark"}
+                            art={sIdx % 2 === 0 ? "dusk" : "ember"}
+                            seed={sIdx + 7}
+                            image={sub.photos.length > 0 ? getFolderCoverSrc(sub) : undefined}
+                            files={
+                              subFiles.length > 0
+                                ? subFiles
+                                : [{ name: "No photos yet", meta: sub.date || "Empty", art: "glacier" }]
+                            }
+                            action="more"
+                            width={folderWidth}
+                            appearDelay={sIdx * 100}
+                            menu={[
+                              {
+                                label: `Open ${sub.name}`,
+                                onSelect: () => selectFolder(sub.id),
+                              },
+                            ]}
+                            onFileSelect={() => selectFolder(sub.id)}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#05140b]/80 via-transparent to-transparent pointer-events-none" />
-                          <div className="absolute top-3.5 left-3.5 z-10">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#0a2b18]/85 text-[#d4af37] border border-[#d4af37]/40 backdrop-blur-md">
-                              <Folder className="w-3.5 h-3.5 text-[#d4af37]" />
-                              <span>{sub.photos.length} {sub.photos.length === 1 ? "Photo" : "Photos"}</span>
-                            </span>
-                          </div>
-                        </div>
-                        <div className="p-5 flex flex-col flex-1 justify-between gap-3">
-                          <div>
-                            <h4 className="font-serif text-lg font-bold text-[#0a2b18] group-hover:text-[#1b4d32] transition-colors">
-                              {sub.name}
-                            </h4>
-                            <p className="text-xs text-[#718096] font-light line-clamp-2 mt-1">
+                          <div className="text-center space-y-2">
+                            <p className="text-xs text-[#6c8274] line-clamp-2 max-w-[300px] leading-relaxed">
                               {sub.description}
                             </p>
-                          </div>
-                          <div className="flex items-center justify-between pt-3 border-t border-[#e2e8f0]/80">
-                            <span className="text-xs font-semibold text-[#6c8274]">{sub.date}</span>
-                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider group-hover:bg-[#d4af37] group-hover:text-[#0a2b18] transition-colors">
+                            <button
+                              type="button"
+                              onClick={() => selectFolder(sub.id)}
+                              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0a2b18] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#d4af37] hover:text-[#0a2b18] transition-colors shadow-xs cursor-pointer"
+                            >
                               <span>Open Album</span>
                               <ChevronRight className="w-3.5 h-3.5" />
-                            </span>
+                            </button>
                           </div>
                         </div>
-                      </motion.div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

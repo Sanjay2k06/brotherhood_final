@@ -3891,7 +3891,7 @@ function AdminPage() {
                         </div>
                         <CardTitle className="font-display text-2xl text-primary font-bold">Photo Gallery Manager (/gallery)</CardTitle>
                         <CardDescription>
-                          Organize nested event albums (e.g., Annual Day → Annual Day 2025 / 2026) or create separate standalone folders to upload photos directly without subfolders.
+                          Organize Academic Year folders (e.g., Academic Year 2025-26 → Pongal Celebration, Teachers Day) or create new Academic Years, subfolders, and upload/delete photos.
                         </CardDescription>
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -3900,14 +3900,14 @@ function AdminPage() {
                           variant="outline"
                           className="rounded-full border-primary/30 text-primary font-bold hover:bg-primary/10 gap-1.5 text-xs"
                         >
-                          <FolderOpen className="h-4 w-4 text-gold" /> Create Event + Subfolders
+                          <FolderOpen className="h-4 w-4 text-gold" /> Create Academic Year + Subfolders
                         </Button>
                         <Button
                           onClick={() => openCreateFolderDialog("standalone")}
                           variant="outline"
                           className="rounded-full border-gold text-gold font-bold hover:bg-gold/10 gap-1.5 text-xs"
                         >
-                          <FolderPlus className="h-4 w-4" /> Create Separate Folder
+                          <FolderPlus className="h-4 w-4" /> Create Academic Year / Folder
                         </Button>
                         <Button
                           onClick={() => {
@@ -3915,7 +3915,7 @@ function AdminPage() {
                             setGalleryForm({
                               title: "",
                               description: "",
-                              category: allDisplayFolders.find((f) => (f.subfolders || []).length === 0)?.path || allDisplayFolders[0]?.path || "Christmas Celebration",
+                              category: allDisplayFolders.find((f) => (f.subfolders || []).length === 0)?.path || allDisplayFolders[0]?.path || "Academic Year 2025-26 / Pongal Celebration",
                               image: ""
                             });
                             setActiveDialog("gallery");
