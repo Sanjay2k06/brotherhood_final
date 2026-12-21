@@ -174,14 +174,14 @@ export function HonorsSpotlightSection() {
                     <h3 className="font-serif text-3xl sm:text-4xl lg:text-[2.5rem] text-white font-medium leading-tight break-words">
                       {isSports ? item.name || item.award : item.name}
                     </h3>
-                    {(item.score || item.grade || item.stream) && (
+                    {((activeCategory === "board_topper" && item.score) || item.grade || item.stream) && (
                       <div className="flex flex-wrap items-baseline gap-2.5">
-                        {item.score && (
+                        {activeCategory === "board_topper" && item.score && (
                           <span className="text-xl sm:text-2xl font-bold text-[#d4af37]">{item.score}</span>
                         )}
                         {(item.grade || item.stream) && (
                           <span className="text-base sm:text-lg text-white/75">
-                            {item.score ? "• " : ""}
+                            {activeCategory === "board_topper" && item.score ? "• " : ""}
                             {[item.grade, item.stream]
                               .filter(Boolean)
                               .filter((v, i, arr) => arr.indexOf(v) === i)

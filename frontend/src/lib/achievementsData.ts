@@ -123,8 +123,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "D. R. Harshavardhan",
     grade: "LKG",
-    score: "Quarterly",
-    reason: "Best Student of the Month (Quarterly) — LKG, Primary Wing.",
+    reason: "Best Student of the Month — LKG, Primary Wing.",
   },
   {
     id: "ach-bs-p2",
@@ -133,8 +132,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "J. Josylin Ferona",
     grade: "UKG",
-    score: "Quarterly",
-    reason: "Best Student of the Month (Quarterly) — UKG, Primary Wing.",
+    reason: "Best Student of the Month — UKG, Primary Wing.",
   },
   {
     id: "ach-bs-p3",
@@ -197,8 +195,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Sivanesh D.",
     grade: "Class VI - A",
-    score: "474/500",
-    reason: "Scored 474/500 in Class VI - A with exemplary conduct and academic dedication.",
+    reason: "Exemplary conduct, leadership, and academic dedication in Class VI - A.",
   },
   {
     id: "ach-bs-2",
@@ -207,8 +204,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Angeline Josh",
     grade: "Class VI - B",
-    score: "467/500",
-    reason: "Scored 467/500 in Class VI - B with consistent academic excellence.",
+    reason: "Consistent academic excellence and positive classroom spirit in Class VI - B.",
   },
   {
     id: "ach-bs-3",
@@ -217,8 +213,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Lakshaya Sree M. K.",
     grade: "Class VII",
-    score: "470/500",
-    reason: "Scored 470/500 in Class VII with outstanding classroom engagement.",
+    reason: "Outstanding classroom engagement and character in Class VII.",
   },
   {
     id: "ach-bs-4",
@@ -227,8 +222,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Tamilarasu S.",
     grade: "Class VIII - A",
-    score: "473/500",
-    reason: "Scored 473/500 in Class VIII - A with disciplined academic performance.",
+    reason: "Disciplined academic performance and exemplary values in Class VIII - A.",
   },
   {
     id: "ach-bs-5",
@@ -237,8 +231,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Deva A.",
     grade: "Class VIII - B",
-    score: "486/500",
-    reason: "Scored 486/500 in Class VIII - B with top scholastic consistency.",
+    reason: "Scholastic consistency and active participation in Class VIII - B.",
   },
   {
     id: "ach-bs-6",
@@ -247,8 +240,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Nakshathra",
     grade: "Class IX - A",
-    score: "489/500",
-    reason: "Scored 489/500 in Class IX - A with exemplary diligence and values.",
+    reason: "Exemplary diligence, discipline, and values in Class IX - A.",
   },
   {
     id: "ach-bs-7",
@@ -257,8 +249,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Sridivya Krishna",
     grade: "Class IX - B",
-    score: "461/500",
-    reason: "Scored 461/500 in Class IX - B with steady academic progress.",
+    reason: "Steady academic progress and helpfulness in Class IX - B.",
   },
   {
     id: "ach-bs-8",
@@ -267,8 +258,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "V. Hemalatha",
     grade: "Class X - A",
-    score: "453/500",
-    reason: "Scored 453/500 in Class X - A with committed board preparation.",
+    reason: "Committed academic preparation and exemplary conduct in Class X - A.",
   },
   {
     id: "ach-bs-9",
@@ -277,8 +267,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "D. Harini",
     grade: "Class X - B",
-    score: "465/500",
-    reason: "Scored 465/500 in Class X - B with consistent academic excellence.",
+    reason: "Consistent academic excellence and character in Class X - B.",
   },
   {
     id: "ach-bs-10",
@@ -287,8 +276,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "Sahana Sri V.",
     grade: "Class XI - A",
-    score: "518/600",
-    reason: "Scored 518/600 in Class XI - A with strong analytical and scholastic focus.",
+    reason: "Strong analytical focus and exemplary discipline in Class XI - A.",
   },
   {
     id: "ach-bs-11",
@@ -297,8 +285,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "T. Samjitha",
     grade: "Class XI - B",
-    score: "526/600",
-    reason: "Scored 526/600 in Class XI - B with exemplary classroom leadership.",
+    reason: "Exemplary classroom leadership and scholastic dedication in Class XI - B.",
   },
   {
     id: "ach-bs-12",
@@ -307,7 +294,6 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "A. Rouch Aswin",
     grade: "Class XI - C",
-    score: "354/600",
     reason: "Best Student of the Month in Class XI - C for character and participation.",
   },
   {
@@ -317,8 +303,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "K. Somiya",
     grade: "Class XII - A",
-    score: "520/600",
-    reason: "Scored 520/600 in Class XII - A with dedicated senior academic performance.",
+    reason: "Dedicated senior academic performance and leadership in Class XII - A.",
   },
   {
     id: "ach-bs-14",
@@ -327,8 +312,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "A. Monisha",
     grade: "Class XII - B",
-    score: "571/600",
-    reason: "Scored 571/600 in Class XII - B with outstanding scholastic distinction.",
+    reason: "Outstanding scholastic distinction and character in Class XII - B.",
   },
   {
     id: "ach-bs-15",
@@ -337,8 +321,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "M. Akshaya",
     grade: "Class XII - C",
-    score: "527/600",
-    reason: "Scored 527/600 in Class XII - C with exemplary leadership and academics.",
+    reason: "Exemplary leadership, values, and academics in Class XII - C.",
   },
   {
     id: "ach-bs-16",
@@ -347,8 +330,7 @@ export const DEFAULT_ACHIEVEMENTS: AchievementItem[] = [
     title: "Best Student of the Month",
     name: "P. Gayathri",
     grade: "Class XII - C",
-    score: "581/600",
-    reason: "Scored 581/600 in Class XII - C with top academic brilliance.",
+    reason: "Top academic brilliance and exemplary conduct in Class XII - C.",
   },
 
   // 2. SCHOOL TOPPERS (6)
