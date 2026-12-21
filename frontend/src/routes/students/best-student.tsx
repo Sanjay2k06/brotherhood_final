@@ -60,6 +60,11 @@ function FlipCard({ student, idx, isFlipped, onFlip }: { student: any, idx: numb
           <h4 className="text-[10px] uppercase tracking-widest text-[#d4af37] font-semibold mb-2 sm:mb-3">{student.title}</h4>
           <h3 className="font-serif text-2xl sm:text-3xl text-[#0a2b18] leading-snug mb-1 break-words">{student.name}</h3>
           <p className="font-serif text-[#718096] italic text-base sm:text-lg">{student.grade}</p>
+          {student.score && (
+            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-[#0a2b18]/5 text-[#1b4d32] text-xs font-bold tracking-wide">
+              {student.score}
+            </span>
+          )}
           
           <div className="absolute bottom-6 sm:bottom-8 left-0 right-0 text-center">
             <span className="text-[11px] uppercase tracking-widest text-[#6c8274] border-b border-[#6c8274]/20 pb-1 group-hover:text-[#1b4d32] group-hover:border-[#1b4d32]/50 transition-colors">Click to view achievement</span>
