@@ -92,16 +92,16 @@ function Hero() {
           initial="hidden"
           animate="visible"
           variants={staggerContainer}
-          className="max-w-5xl space-y-5 sm:space-y-6 flex flex-col items-start"
+          className="max-w-6xl space-y-6 sm:space-y-7 flex flex-col items-start"
         >
           <motion.div variants={fadeUp} className="inline-flex items-center gap-3 sm:gap-4">
             <div className="h-[1px] w-6 sm:w-8 bg-[#d4af37]"></div>
-            <span className="text-[#d4af37] text-xs sm:text-sm md:text-base uppercase tracking-[0.22em] font-semibold">Established 1991</span>
+            <span className="text-[#d4af37] text-sm sm:text-base md:text-lg uppercase tracking-[0.22em] font-semibold">Established 1991</span>
             <div className="h-[1px] w-6 sm:w-8 bg-[#d4af37]"></div>
           </motion.div>
 
           {/* Majestic Typography */}
-          <motion.h1 variants={fadeUp} className="font-serif italic text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] xl:text-[5rem] text-white leading-[1.08] sm:leading-[1.04] font-light tracking-tight text-balance drop-shadow-2xl break-words">
+          <motion.h1 variants={fadeUp} className="font-serif italic text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] xl:text-[6.25rem] text-white leading-[1.06] sm:leading-[1.03] font-light tracking-tight text-balance drop-shadow-2xl break-words">
             <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#d4af37] to-[#f9e596] font-light drop-shadow-[0_0_15px_rgba(212,175,55,0.3)]">
               Brotherhood Matriculation
             </span>{" "}
@@ -111,7 +111,7 @@ function Hero() {
 
           {/* Refined Subtitle */}
           <motion.div variants={fadeUp} className="border-l-2 border-[#d4af37]/50 pl-4 sm:pl-6 py-1">
-            <p className="italic text-[#e2e8f0] text-base sm:text-lg md:text-xl max-w-2xl font-light leading-relaxed text-balance opacity-95">
+            <p className="italic text-[#e2e8f0] text-lg sm:text-xl md:text-2xl max-w-3xl font-light leading-relaxed text-balance opacity-95">
               Shaping young minds since 1991 through quality education, strong moral values, and holistic development.
             </p>
           </motion.div>
