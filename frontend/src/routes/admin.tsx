@@ -17,7 +17,8 @@ import {
   Lock, User, Mail, Calendar, Upload, Plus, Edit, Trash2, Check, X, 
   Sparkles, Award, Users, Image as ImageIcon, Bell, MessageSquare, Briefcase, FileText, LayoutDashboard, LogOut, Trophy, Megaphone,
   Shirt, Flag, UserCheck, Home, BookOpen, GraduationCap, Search, Filter,
-  Folder, FolderOpen, FolderPlus, ArrowLeft, ChevronRight, Star, Clock, ShieldCheck
+  Folder, FolderOpen, FolderPlus, ArrowLeft, ChevronRight, Star, Clock, ShieldCheck,
+  BarChart3, Eye, Monitor, Smartphone, RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
 import SpotlightCard from "@/components/SpotlightCard";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "School Administration Panel — Brotherhood School" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: AdminPage,
@@ -138,6 +140,16 @@ function AdminPage() {
 
   // Pages CMS Data States
   const [cmsPages, setCmsPages] = useState<any[]>([]);
+  const [siteAnalytics, setSiteAnalytics] = useState<{
+    total_visits: number;
+    unique_visitors: number;
+    today_visits: number;
+    last_7_days_visits: number;
+    last_30_days_visits: number;
+    top_pages: Array<{ path: string; visits: number; unique_visitors: number; share_percent: number }>;
+    daily_visits: Array<{ date: string; visits: number; unique_visitors: number }>;
+    device_breakdown: Array<{ device: string; visits: number; share_percent: number }>;
+  } | null>(null);
   const [pamphletConfig, setPamphletConfig] = useState<AdmissionPamphletConfig>(() => extractPamphletConfigFromPages());
   const [pamphletDraftImage, setPamphletDraftImage] = useState("");
   const [pamphletDraftTitle, setPamphletDraftTitle] = useState("Admissions Open");
@@ -785,6 +797,14 @@ function AdminPage() {
           });
         }
       }
+
+      // Fetch Site Visitor & Most-Used Pages Analytics
+      try {
+        const analyticsRes = await fetch(`${API_BASE}/analytics/summary/`, { headers });
+        if (analyticsRes.ok) {
+          setSiteAnalytics(await analyticsRes.json());
+        }
+      } catch {}
 
     } catch (err) {
       console.error("Error fetching admin data:", err);
@@ -3182,6 +3202,7 @@ function AdminPage() {
             <TabsTrigger value="pamphlet" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Sparkles className="h-4.5 w-4.5 text-gold" /> Admission Pamphlet</TabsTrigger>
             <TabsTrigger value="submissions" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><MessageSquare className="h-4.5 w-4.5" /> Contact &amp; Admissions Inbox</TabsTrigger>
             <TabsTrigger value="live-editor" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><Sparkles className="h-4.5 w-4.5 text-gold" /> Website Pages Editor</TabsTrigger>
+            <TabsTrigger value="site-analytics" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><BarChart3 className="h-4.5 w-4.5 text-gold" /> Site Analytics</TabsTrigger>
             <TabsTrigger value="admin-access" className="rounded-xl px-4 py-2.5 text-xs font-bold gap-1.5"><ShieldCheck className="h-4.5 w-4.5 text-emerald-600" /> Admin Access</TabsTrigger>
           </TabsList>
 
@@ -3229,6 +3250,57 @@ function AdminPage() {
                 </CardContent>
               </Card>
             </div>
+
+            {siteAnalytics && (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                <Card className="bg-card border border-gold/30 rounded-2xl shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Total Page Visits</CardTitle>
+                    <Eye className="h-5 w-5 text-gold" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold font-display text-primary">{siteAnalytics.total_visits}</div>
+                    <p className="text-[10px] text-muted-foreground mt-1">All recorded public page views</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card border border-gold/30 rounded-2xl shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Unique Visitors</CardTitle>
+                    <Users className="h-5 w-5 text-emerald-600" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold font-display text-primary">{siteAnalytics.unique_visitors}</div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Distinct browsers visiting the site</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card border border-gold/30 rounded-2xl shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Today&apos;s Visits</CardTitle>
+                    <BarChart3 className="h-5 w-5 text-gold" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold font-display text-primary">{siteAnalytics.today_visits}</div>
+                    <p className="text-[10px] text-muted-foreground mt-1">Last 7 days: {siteAnalytics.last_7_days_visits} visits</p>
+                  </CardContent>
+                </Card>
+                <Card className="bg-card border border-gold/30 rounded-2xl shadow-sm">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardTitle className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">Most Visited Page</CardTitle>
+                    <Sparkles className="h-5 w-5 text-gold" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-bold font-display text-primary truncate">
+                      {siteAnalytics.top_pages[0]?.path || "/"}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {siteAnalytics.top_pages[0]
+                        ? `${siteAnalytics.top_pages[0].visits} visits (${siteAnalytics.top_pages[0].share_percent}%)`
+                        : "Waiting for visitor traffic"}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
             
             <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm">
               <CardHeader>
@@ -6269,6 +6341,203 @@ function AdminPage() {
                 </div>
               )}
 
+            </Card>
+          </div>
+        </div>
+      </TabsContent>
+
+      {/* TAB: SITE VISITOR & PAGE ANALYTICS */}
+      <TabsContent value="site-analytics" className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="font-display text-2xl font-bold text-primary flex items-center gap-2">
+              <BarChart3 className="h-6 w-6 text-gold" /> Website Visitor &amp; Page Analytics
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              Live traffic overview showing total visitors, daily visits, device breakdown, and the most visited pages across your school website.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              if (!token) return;
+              try {
+                const res = await fetch(`${API_BASE}/analytics/summary/`, {
+                  headers: { Authorization: `Bearer ${token}` },
+                });
+                if (res.ok) {
+                  setSiteAnalytics(await res.json());
+                  toast.success("Analytics refreshed!");
+                }
+              } catch {
+                toast.error("Failed to refresh analytics.");
+              }
+            }}
+            className="rounded-full gap-1.5 text-xs font-bold"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh Stats
+          </Button>
+        </div>
+
+        {/* Summary KPI Cards */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+          <Card className="bg-card border border-border rounded-2xl shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-[11px] uppercase tracking-widest text-muted-foreground">Total Visits</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-primary">{siteAnalytics?.total_visits ?? 0}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">All-time page views</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border border-border rounded-2xl shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-[11px] uppercase tracking-widest text-muted-foreground">Unique Visitors</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-emerald-700">{siteAnalytics?.unique_visitors ?? 0}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Distinct users/browsers</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border border-border rounded-2xl shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-[11px] uppercase tracking-widest text-muted-foreground">Today</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-primary">{siteAnalytics?.today_visits ?? 0}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Visits today (UTC)</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border border-border rounded-2xl shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-[11px] uppercase tracking-widest text-muted-foreground">Last 7 Days</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-primary">{siteAnalytics?.last_7_days_visits ?? 0}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Weekly page views</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border border-border rounded-2xl shadow-sm">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-[11px] uppercase tracking-widest text-muted-foreground">Last 30 Days</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-primary">{siteAnalytics?.last_30_days_visits ?? 0}</div>
+              <p className="text-[11px] text-muted-foreground mt-1">Monthly page views</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Most Visited Pages */}
+          <Card className="lg:col-span-7 bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4">
+            <div>
+              <h4 className="font-display text-lg font-bold text-primary">Most Visited Pages</h4>
+              <p className="text-xs text-muted-foreground">Top pages ranked by total visits and unique visitors.</p>
+            </div>
+            {siteAnalytics && siteAnalytics.top_pages.length > 0 ? (
+              <div className="space-y-3">
+                {siteAnalytics.top_pages.map((page, idx) => (
+                  <div key={page.path} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-bold shrink-0">
+                          {idx + 1}
+                        </span>
+                        <span className="font-mono font-semibold text-foreground truncate">{page.path}</span>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0 text-xs">
+                        <span className="font-bold text-primary">{page.visits} visits</span>
+                        <span className="text-muted-foreground">({page.unique_visitors} unique)</span>
+                        <span className="px-2 py-0.5 rounded-full bg-gold/15 text-primary font-bold text-[10px]">
+                          {page.share_percent}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#0a2b18] via-[#1b4d32] to-[#d4af37]"
+                        style={{ width: `${Math.max(4, page.share_percent)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-sm text-muted-foreground bg-muted/10 rounded-2xl border border-dashed border-border">
+                No page visits recorded yet. Public page views will appear here automatically.
+              </div>
+            )}
+          </Card>
+
+          {/* 14-Day Trend & Device Breakdown */}
+          <div className="lg:col-span-5 space-y-6">
+            <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4">
+              <div>
+                <h4 className="font-display text-lg font-bold text-primary">Last 14 Days Traffic</h4>
+                <p className="text-xs text-muted-foreground">Daily public page views over the past two weeks.</p>
+              </div>
+              {siteAnalytics && siteAnalytics.daily_visits.length > 0 ? (
+                (() => {
+                  const maxDaily = Math.max(1, ...siteAnalytics.daily_visits.map((d) => d.visits));
+                  return (
+                    <div className="flex items-end gap-1.5 h-36 pt-4">
+                      {siteAnalytics.daily_visits.map((d) => {
+                        const pct = Math.round((d.visits / maxDaily) * 100);
+                        return (
+                          <div
+                            key={d.date}
+                            title={`${d.date}: ${d.visits} visits (${d.unique_visitors} unique)`}
+                            className="flex-1 flex flex-col items-center gap-1 h-full justify-end group"
+                          >
+                            <span className="text-[9px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                              {d.visits}
+                            </span>
+                            <div
+                              className="w-full rounded-t-md bg-gradient-to-t from-[#0a2b18] to-[#d4af37] min-h-[4px] transition-all"
+                              style={{ height: `${Math.max(4, pct)}%` }}
+                            />
+                            <span className="text-[9px] text-muted-foreground">{d.date.slice(5)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()
+              ) : (
+                <p className="text-xs text-muted-foreground">No daily trend data yet.</p>
+              )}
+            </Card>
+
+            <Card className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4">
+              <div>
+                <h4 className="font-display text-lg font-bold text-primary">Device Breakdown</h4>
+                <p className="text-xs text-muted-foreground">Visitors by Desktop, Mobile, and Tablet.</p>
+              </div>
+              {siteAnalytics && siteAnalytics.device_breakdown.length > 0 ? (
+                <div className="space-y-3">
+                  {siteAnalytics.device_breakdown.map((dev) => (
+                    <div key={dev.device} className="flex items-center justify-between text-xs sm:text-sm">
+                      <div className="flex items-center gap-2 font-semibold text-foreground">
+                        {dev.device === "Mobile" ? (
+                          <Smartphone className="h-4 w-4 text-gold" />
+                        ) : (
+                          <Monitor className="h-4 w-4 text-primary" />
+                        )}
+                        <span>{dev.device}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-primary">{dev.visits}</span>
+                        <span className="text-muted-foreground">({dev.share_percent}%)</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No device data yet.</p>
+              )}
             </Card>
           </div>
         </div>

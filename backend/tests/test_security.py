@@ -895,3 +895,63 @@ def test_full_endpoint_security_matrix_and_attack_vectors():
             assert (await client.delete(f"/api/auth/users/{ed_id}/", headers=auth_h)).status_code == 200
 
     _run(_case())
+
+
+def test_analytics_security_and_tracking():
+    async def _case():
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+            # 1. Summary endpoint requires authentication
+            unauth = await client.get("/api/analytics/summary/")
+            assert unauth.status_code == 401
+
+            # 2. Invalid paths rejected; /admin excluded
+            bad_path = await client.post(
+                "/api/analytics/track/",
+                json={"path": "no-leading-slash", "visitor_id": "v-test-1234"},
+            )
+            assert bad_path.status_code == 422
+
+            admin_skip = await client.post(
+                "/api/analytics/track/",
+                json={"path": "/admin", "visitor_id": "v-test-1234"},
+            )
+            assert admin_skip.status_code == 202
+            assert admin_skip.json().get("tracked") is False
+
+            # 3. Track valid visits
+            for p, vid in [
+                ("/", "visitor-a1"),
+                ("/gallery", "visitor-a1"),
+                ("/", "visitor-b2"),
+                ("/admissions", "visitor-b2"),
+            ]:
+                r = await client.post(
+                    "/api/analytics/track/",
+                    json={"path": p, "visitor_id": vid, "device_type": "Desktop"},
+                )
+                assert r.status_code == 202
+                assert r.json().get("tracked") is True
+
+            # 4. Authenticated admin can read analytics summary
+            login = await client.post(
+                "/api/auth/token/",
+                json={
+                    "email": "superadmin@brotherhoodschool.edu.in",
+                    "password": "Str0ng!AdminPass#2026",
+                },
+            )
+            assert login.status_code == 200
+            token = login.json()["access"]
+            summary_resp = await client.get(
+                "/api/analytics/summary/",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert summary_resp.status_code == 200
+            data = summary_resp.json()
+            assert data["total_visits"] >= 4
+            assert data["unique_visitors"] >= 2
+            assert any(item["path"] == "/" and item["visits"] >= 2 for item in data["top_pages"])
+            assert not any(item["path"].startswith("/admin") for item in data["top_pages"])
+
+    _run(_case())

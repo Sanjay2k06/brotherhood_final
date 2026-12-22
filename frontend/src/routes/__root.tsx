@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import appCss from "../styles.css?url";
+import { API_BASE } from "@/config";
 import { reportAppError } from "../lib/app-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -95,12 +96,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Brotherhood Matriculation Hr. Sec. School" },
-      { name: "description", content: "Brotherhood Matriculation Hr. Sec. School, Chennai — shaping future leaders through quality education, discipline, and values since 1991." },
+      { name: "description", content: "Brotherhood Matriculation Hr. Sec. School, Neelankarai, Chennai — shaping future leaders through quality education, discipline, and values since 1991." },
+      { name: "keywords", content: "Brotherhood School, Brotherhood Matriculation Higher Secondary School, Neelankarai School, Palavakkam School, Chennai Matriculation School, Admissions Chennai" },
+      { name: "robots", content: "index, follow" },
+      { name: "theme-color", content: "#0a2b18" },
       { name: "author", content: "Brotherhood Matriculation Hr. Sec. School" },
-      { property: "og:title", content: "Brotherhood Matriculation Hr. Sec. School" },
+      { property: "og:site_name", content: "Brotherhood Matriculation Hr. Sec. School" },
+      { property: "og:title", content: "Brotherhood Matriculation Hr. Sec. School — Neelankarai, Chennai" },
       { property: "og:description", content: "Character formation through quality education at Brotherhood Matriculation Hr. Sec. School, Chennai." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       {
@@ -127,10 +132,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const schoolSchema = {
+    "@context": "https://schema.org",
+    "@type": "School",
+    name: "Brotherhood Matriculation Higher Secondary School",
+    url: "https://brotherhood-demo-olive.vercel.app",
+    foundingDate: "1991",
+    telephone: "+91-44-2440133",
+    email: "brotherhood2005@gmail.com",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "2nd Street, Kazura Garden, Neelankarai, Palavakkam",
+      addressLocality: "Chennai",
+      addressRegion: "TN",
+      postalCode: "600041",
+      addressCountry: "IN",
+    },
+  };
+
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schoolSchema) }}
+        />
       </head>
       <body>
         {children}
@@ -178,6 +205,44 @@ function RootComponent() {
 
   const isAdmin = location.pathname.startsWith("/admin");
   const [splashVisible, setSplashVisible] = useState(() => !isAdmin);
+
+  // Track public page views for Admin Site Analytics
+  useEffect(() => {
+    if (typeof window === "undefined" || isAdmin) return;
+    const storageKey = "brotherhood_visitor_id";
+    let visitorId = "";
+    try {
+      visitorId = localStorage.getItem(storageKey) || "";
+      if (!visitorId) {
+        visitorId =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(storageKey, visitorId);
+      }
+    } catch {
+      visitorId = `v-${Date.now()}`;
+    }
+
+    const ua = navigator.userAgent.toLowerCase();
+    const deviceType = /ipad|tablet/.test(ua)
+      ? "Tablet"
+      : /mobi|android|iphone/.test(ua)
+        ? "Mobile"
+        : "Desktop";
+
+    fetch(`${API_BASE}/analytics/track/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        path: location.pathname || "/",
+        visitor_id: visitorId,
+        referrer: document.referrer || undefined,
+        device_type: deviceType,
+      }),
+    }).catch(() => {});
+  }, [location.pathname, isAdmin]);
 
   useEffect(() => {
     // Evaluate initial entry route once; clear home-refresh flag upon navigating away from "/"

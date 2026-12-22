@@ -29,6 +29,7 @@ from app.careers.router import vacancy_router, application_router
 from app.settings.router import router as settings_router
 from app.content.router import router as pages_router
 from app.uploads.router import router as uploads_router
+from app.analytics.router import router as analytics_router
 
 # Setup Logging
 setup_logging()
@@ -154,6 +155,7 @@ unified_router.include_router(application_router, prefix="/job-applications", ta
 unified_router.include_router(settings_router, prefix="/settings", tags=["settings"])
 unified_router.include_router(pages_router, prefix="/pages", tags=["pages"])
 unified_router.include_router(uploads_router, prefix="/media", tags=["media"])
+unified_router.include_router(analytics_router, prefix="/analytics", tags=["analytics"])
 
 # Mount unified router on both prefixes
 app.include_router(unified_router, prefix="/api")
